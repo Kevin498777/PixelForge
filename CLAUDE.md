@@ -1,0 +1,108 @@
+# CLAUDE.md — Reglas de trabajo para PixelForge
+
+Este archivo vive en la raíz del repositorio. Léelo completo al inicio de CADA sesión y respétalo. Si una instrucción mía (del usuario) contradice estas reglas, avísame y pregúntame antes de seguir.
+
+## 1. Qué es el proyecto
+
+PixelForge es un editor de pixel art para PC (PWA) y Android (APK con Capacitor), más una skill de Claude Code que lee y modifica proyectos del editor para mejorar o crear animaciones.
+
+Estructura:
+- `/app`: editor web (Vite + TypeScript, Canvas 2D, sin frameworks de UI).
+- `/core`: librería TypeScript compartida (modelo de datos, formato pixproj, utilidades de píxeles). La usan la app y la skill.
+- `/skill/pixelforge`: la skill (SKILL.md + scripts CLI).
+- `/docs`: documentación (FORMATO.md, ANDROID.md, ROADMAP.md).
+
+## 2. Idioma y comunicación
+
+- Responde y comenta en **español**. Los nombres de código (variables, funciones, archivos) van en **inglés**.
+- Sé breve y directo. Al terminar una tarea, resume: qué hiciste, qué archivos tocaste, cómo probarlo y qué queda pendiente.
+- Si algo es ambiguo y cambia el resultado de forma importante, pregunta UNA vez antes de construir. Si es un detalle menor, elige lo más simple, dilo en una línea y continúa.
+- Nunca digas que algo funciona si no lo ejecutaste. Si no pudiste probarlo, dilo explícitamente.
+
+## 3. Forma de trabajar
+
+1. **Una fase a la vez.** Trabajo por fases (ver los prompts de fase). No adelantes funcionalidades de fases futuras.
+2. **Planifica antes de escribir.** Para cambios que toquen más de 3 archivos, primero muestra un plan corto y espera mi visto bueno.
+3. **Cambios pequeños y verificables.** Prefiere varios pasos chicos con prueba que un cambio enorme sin verificar.
+4. **No refactorices por gusto.** No reescribas código que funciona ni cambies estilos de archivos que no estés tocando.
+5. **No agregues dependencias sin avisar.** Antes de instalar una librería nueva, explica por qué y qué alternativa simple existe. Prefiere pocas dependencias, mantenidas y ligeras.
+6. **Lee antes de editar.** Revisa el código existente y reutiliza lo que ya hay en `/core` en lugar de duplicar lógica.
+7. **Si algo falla, busca la causa.** No ocultes errores con try/catch vacíos ni desactives tests para que pasen.
+
+## 4. Git
+
+- Haz un commit al terminar cada tarea coherente, con mensajes en español, en formato `tipo: descripción` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`). Ejemplo: `feat: agrega balde de relleno con tolerancia`.
+- Trabaja en una rama por fase (`fase-1-editor-base`, etc.) y NO hagas push a `main` sin que yo lo pida.
+- Nunca uses `git push --force`, `git reset --hard` ni borres ramas sin preguntarme.
+- Nunca subas archivos generados o pesados: `node_modules`, `dist`, `android/app/build`, keystores, `.env`.
+- Mantén un `.gitignore` correcto desde la Fase 0.
+
+## 5. Calidad de código
+
+- TypeScript en modo estricto. Prohibido `any` salvo justificación en un comentario.
+- Separa la lógica de la vista: nada de reglas de dibujo dentro de manejadores de eventos del DOM. La lógica de píxeles va en funciones puras y testeables.
+- Funciones cortas, nombres claros, un archivo con una responsabilidad. Comenta el "por qué", no el "qué".
+- Todo el código que modifica el lienzo debe pasar por el sistema de historial (deshacer/rehacer). Sin excepciones.
+- Rendimiento: no copies el lienzo completo por cada trazo, guarda solo los píxeles cambiados. Evita reasignar memoria en bucles calientes.
+- Antes de terminar una tarea ejecuta: `npm run lint`, `npm test` y `npm run build`. Si algo falla, arréglalo antes de hacer commit.
+
+## 6. Pruebas
+
+- Escribe tests con Vitest para toda lógica nueva en `/core` (algoritmos de línea, relleno, selección, historial, formato, exportación).
+- Un bug corregido necesita un test que lo reproduzca.
+- Los tests de formato deben incluir ida y vuelta (guardar y cargar produce datos idénticos).
+- Las pruebas de interfaz (Playwright) se agregan en la Fase 8; antes de eso, prueba a mano e indícame qué verificar.
+
+## 7. Formato pixproj (regla crítica)
+
+- La fuente de verdad es `/docs/FORMATO.md`. Si cambias el formato, actualiza ese documento Y sube el campo `version`.
+- Un cambio de formato debe ser **retrocompatible**: los proyectos antiguos deben abrirse (con migración automática) y nunca perder datos.
+- La app y la skill usan SIEMPRE el mismo código de `/core` para leer y escribir proyectos. No crees lectores o escritores paralelos.
+- Todo proyecto debe pasar la validación (`validate`) antes de guardarse. Los PNG de celdas se guardan sin pérdida.
+- Nunca borres ni sobrescribas el proyecto de un usuario sin crear antes un respaldo.
+
+## 8. Reglas específicas de la skill
+
+- La skill NUNCA modifica un proyecto sin crear primero un respaldo en `.pixforge-backup/`.
+- No introduce colores fuera de la paleta del proyecto ni cambia el tamaño del lienzo, salvo que se pida expresamente.
+- Después de cada modificación debe poder renderizar el resultado (`render` / `render-sheet`) para revisarlo visualmente.
+- Los comandos imprimen mensajes claros y devuelven código de error distinto de cero cuando fallan.
+- `SKILL.md` debe mantenerse actualizado cada vez que se agregue, cambie o elimine un comando.
+
+## 9. Android y APK
+
+- Desde esta sesión no se puede firmar ni instalar el APK. Deja el proyecto listo, verifica lo que se pueda (`npx cap sync`) y documenta los pasos manuales en `/docs/ANDROID.md`.
+- Toda funcionalidad que use APIs del navegador (archivos, compartir) debe pasar por una capa de abstracción con implementación web y Android.
+- Interfaz táctil: botones de al menos 44 px, sin depender de hover ni de atajos de teclado como única vía.
+
+## 10. Seguridad y privacidad
+
+- Nunca escribas claves, tokens ni contraseñas en el código ni en los commits. Usa variables de entorno y `.env.example`.
+- La app funciona sin conexión y no envía datos de proyectos a ningún servidor. No agregues analíticas ni llamadas de red sin consultarlo.
+- Valida todo archivo importado (PNG, GIF, zip, JSON) y limita tamaños razonables para evitar bloqueos o archivos corruptos.
+
+## 11. Documentación
+
+- Mantén este archivo, `README.md` y `/docs` actualizados cuando cambie la arquitectura, un comando o el flujo de trabajo.
+- Si descubres una convención nueva o una decisión importante, anótala aquí en la sección "Decisiones" para que futuras sesiones la conozcan.
+
+## 12. Definición de "terminado"
+
+Una tarea está terminada solo si:
+1. Cumple lo pedido en el prompt de la fase, sin funciones extra.
+2. `lint`, `test` y `build` pasan.
+3. Está probada (automática o manualmente) y sabes explicar cómo.
+4. La documentación afectada está actualizada.
+5. Hay un commit con mensaje claro.
+
+## 13. Decisiones
+
+*(Claude: agrega aquí decisiones técnicas importantes con fecha y una línea de motivo.)*
+
+- Stack: Vite + TypeScript + Canvas 2D, sin frameworks de UI.
+- Formato de proyecto abierto en carpeta (`project.json` + PNG por celda).
+- Skill con scripts Node + TypeScript que reutilizan `/core`.
+- 2026-12-08: monorepo con npm workspaces (sin pnpm): menos herramientas que instalar.
+- 2026-12-08: ids de capa como texto corto (`l1`, `l2`…): nombres de archivo legibles y estables al reordenar.
+- 2026-12-08: `/core` trabaja con RGBA en memoria sin depender de Node ni del navegador; `pngjs` solo en el adaptador Node.
+- 2026-12-08: preparación del entorno en `docs/SETUP.md` y `setup/instalar-entorno.ps1`.

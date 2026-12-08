@@ -1,0 +1,29 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Android / Capacitor
+android/app/build/
+android/.gradle/
+android/local.properties
+*.keystore
+*.jks
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Skill: respaldos generados
+.pixforge-backup/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
