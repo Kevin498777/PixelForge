@@ -76,6 +76,28 @@ Requisitos:
 Incluye tests para las operaciones de selección y la extracción de paleta. Actualiza CLAUDE.md y haz commit.
 ```
 
+## Fase 3b: Herramientas extra
+
+```text
+Lee CLAUDE.md. Esta fase completa el repertorio de herramientas para que el editor sea tan completo como un editor de pixel art profesional para móvil, con diseño propio.
+
+Requisitos:
+1. Degradado: lineal y radial entre el color primario y el secundario, con dithering (Bayer o tablero) para pasar entre colores de la paleta sin crear colores nuevos.
+2. Aclarar y oscurecer (sombreado): un pincel que mueve cada píxel al color vecino de su rampa en la paleta, sin salir de ella.
+3. Contorno automático (outline): añade un borde de 1 px alrededor de la capa o de la selección, por fuera o por dentro, en 4 u 8 direcciones.
+4. Transformaciones de la selección: rotar en cualquier ángulo y escalar, con un algoritmo apto para pixel art (vecino más cercano o RotSprite) y vista previa antes de aplicar.
+5. Cambiar el tamaño del lienzo (con ancla de 9 posiciones) y escalar la imagen completa (enteros y vecino más cercano). Este cambio afecta a todas las capas y frames y pasa por el historial.
+6. Lazo de selección (a mano alzada y poligonal), combinable con la selección rectangular y la varita (sumar, restar).
+7. Texto con fuente pixel: al menos una fuente bitmap incluida en el proyecto (con licencia libre, citada en /docs), tamaño entero y color primario.
+8. Pinceles personalizados: crear un pincel a partir de la selección y usarlo con lápiz, borrador y líneas. Guardarlos en la configuración local.
+9. Imagen de referencia: cargar una imagen que se muestra sobre o debajo del lienzo con opacidad ajustable y que no forma parte del dibujo ni se exporta.
+10. Modo mosaico (tiles): vista que repite el lienzo 3x3 para dibujar texturas continuas, pintando también a través de los bordes.
+11. Exportar video (WebM con MediaRecorder o una librería ligera que se justifique), con escala y respetando la duración de los frames y los tags.
+12. Modos de fusión de capas: normal, multiplicar, pantalla, superponer, aclarar, oscurecer, suma y diferencia. Se guardan en project.json (cambio de formato: actualiza FORMATO.md, sube version y migra los proyectos antiguos con "normal").
+
+Todo cambio al lienzo pasa por el historial. Tests en /core para degradado, sombreado, contorno, rotación y escalado, cambio de tamaño del lienzo, lazo y modos de fusión. Actualiza CLAUDE.md y haz commit.
+```
+
 ## Fase 4: Exportación e importación
 
 ```text
