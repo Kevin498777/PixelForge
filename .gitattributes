@@ -1,0 +1,4 @@
+# LF in the working copy on every OS, so Prettier's check passes on Windows too.
+* text=auto eol=lf
+*.png binary
+*.ps1 text eol=crlf

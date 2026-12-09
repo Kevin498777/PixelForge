@@ -1,0 +1,74 @@
+import type { Cel } from './model';
+
+export interface Rgba {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
+
+const HEX_COLOR = /^#[0-9a-fA-F]{8}$/;
+
+export function isHexColor(value: string): boolean {
+  return HEX_COLOR.test(value);
+}
+
+/** Parses "#RRGGBBAA". Throws on any other shape. */
+export function hexToRgba(hex: string): Rgba {
+  if (!isHexColor(hex)) {
+    throw new Error(`Color inválido "${hex}": se esperaba #RRGGBBAA`);
+  }
+  return {
+    r: parseInt(hex.slice(1, 3), 16),
+    g: parseInt(hex.slice(3, 5), 16),
+    b: parseInt(hex.slice(5, 7), 16),
+    a: parseInt(hex.slice(7, 9), 16),
+  };
+}
+
+function toHexByte(value: number): string {
+  return Math.max(0, Math.min(255, Math.round(value)))
+    .toString(16)
+    .padStart(2, '0')
+    .toUpperCase();
+}
+
+export function rgbaToHex({ r, g, b, a }: Rgba): string {
+  return `#${toHexByte(r)}${toHexByte(g)}${toHexByte(b)}${toHexByte(a)}`;
+}
+
+/** Creates a fully transparent cel. */
+export function createCel(width: number, height: number): Cel {
+  return { width, height, data: new Uint8ClampedArray(width * height * 4) };
+}
+
+export function isInside(cel: Cel, x: number, y: number): boolean {
+  return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < cel.width && y < cel.height;
+}
+
+/** Returns the pixel at (x, y), or null if it is outside the cel. */
+export function getPixel(cel: Cel, x: number, y: number): Rgba | null {
+  if (!isInside(cel, x, y)) return null;
+  const i = (y * cel.width + x) * 4;
+  return {
+    r: cel.data[i] ?? 0,
+    g: cel.data[i + 1] ?? 0,
+    b: cel.data[i + 2] ?? 0,
+    a: cel.data[i + 3] ?? 0,
+  };
+}
+
+/** Writes a pixel in place. Returns false (and does nothing) if it is outside. */
+export function setPixel(cel: Cel, x: number, y: number, color: Rgba): boolean {
+  if (!isInside(cel, x, y)) return false;
+  const i = (y * cel.width + x) * 4;
+  cel.data[i] = color.r;
+  cel.data[i + 1] = color.g;
+  cel.data[i + 2] = color.b;
+  cel.data[i + 3] = color.a;
+  return true;
+}
+
+export function cloneCel(cel: Cel): Cel {
+  return { width: cel.width, height: cel.height, data: new Uint8ClampedArray(cel.data) };
+}

@@ -106,3 +106,21 @@ Una tarea está terminada solo si:
 - 2026-12-08: ids de capa como texto corto (`l1`, `l2`…): nombres de archivo legibles y estables al reordenar.
 - 2026-12-08: `/core` trabaja con RGBA en memoria sin depender de Node ni del navegador; `pngjs` solo en el adaptador Node.
 - 2026-12-08: preparación del entorno en `docs/SETUP.md` y `setup/instalar-entorno.ps1`.
+- 2026-12-09: el proyecto vive en un disco NTFS (`C:\Proyectos\PixelForge`), fuera de USB FAT32 (no admite los enlaces de npm workspaces) y fuera de OneDrive (sincronizaría `node_modules`).
+- 2026-12-09: los paquetes del monorepo exportan su código fuente `.ts` (sin paso de compilación propio); Vite, Vitest y TypeScript lo consumen directamente. `build` de `/core` solo comprueba tipos.
+- 2026-12-09: el códec PNG se inyecta (`PngCodec`) para que `/core` no dependa de Node ni del navegador; ESLint prohíbe importar `node:*` o `pngjs` en `/core` fuera de `core/src/node`.
+- 2026-12-09: id de frame entero (0, 1, 2…); el `NNN` de los PNG es ese id con 3 dígitos. Los tags usan posiciones en la lista de frames.
+
+## 14. Mapa del código (actualizado en Fase 0)
+
+Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`.
+
+- `core/src/model.ts`: tipos `Project`, `Layer`, `Frame`, `Cel` (RGBA en `Uint8ClampedArray`), `Tag`.
+- `core/src/schema.ts`: esquema zod de `project.json`, `ProjectValidationError` con mensajes `campo: motivo`.
+- `core/src/serialize.ts`: `validateProject`, `projectToFiles` / `projectFromFiles` (carpeta en memoria `ruta -> bytes`), interfaz `PngCodec`.
+- `core/src/node/index.ts` (`@pixelforge/core/node`): `nodePngCodec` (pngjs), `loadProject(dir)`, `saveProject(dir, project)`.
+- `core/src/pixels.ts`, `create.ts`, `paths.ts`: utilidades de píxeles, proyecto nuevo y rutas de PNG.
+- `core/test/`: round-trip (memoria y disco) y validación.
+- `app/`: Vite mínimo; la interfaz empieza en la Fase 1.
+- `skill/`: reservada para la Fase 6.
+- Formato completo en `docs/FORMATO.md`.
