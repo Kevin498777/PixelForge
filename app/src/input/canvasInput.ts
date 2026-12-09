@@ -16,6 +16,8 @@ export interface CanvasInputOptions {
   isSpaceHeld: () => boolean;
   /** Reports the pixel under the cursor, or null when it leaves the canvas. */
   onHover: (pixel: { x: number; y: number } | null) => void;
+  /** Called before a tool starts, e.g. to stop playback so the stroke lands on the shown frame. */
+  beforeDraw: () => void;
 }
 
 export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, options: CanvasInputOptions): void {
@@ -72,6 +74,7 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     }
     if (event.button !== 0 && event.button !== 2) return;
     const slot: ColorSlot = event.button === 2 ? 'secondary' : 'primary';
+    options.beforeDraw();
     const tool = getTool(editor.tool);
     mode = { kind: 'drawing', pointerId: event.pointerId, tool, slot };
     tool.begin(editor, toolPointer(event, slot));

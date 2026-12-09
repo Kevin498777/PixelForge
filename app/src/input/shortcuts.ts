@@ -8,6 +8,9 @@ export interface ShortcutActions {
   save: () => void;
   zoom: (direction: 1 | -1) => void;
   fit: () => void;
+  /** Moves to the previous (-1) or next (1) frame, wrapping around. */
+  stepFrame: (direction: 1 | -1) => void;
+  togglePlay: () => void;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -44,6 +47,8 @@ export function attachShortcuts(editor: Editor, actions: ShortcutActions): () =>
       return;
     }
     if (event.altKey) return;
+    // Enter and space on a focused button already press that button.
+    if ((key === 'enter' || key === ' ') && event.target instanceof HTMLButtonElement) return;
 
     if (key === ' ') {
       spaceHeld = true;
@@ -62,6 +67,9 @@ export function attachShortcuts(editor: Editor, actions: ShortcutActions): () =>
       '=': () => actions.zoom(1),
       '-': () => actions.zoom(-1),
       '0': actions.fit,
+      ',': () => actions.stepFrame(-1),
+      '.': () => actions.stepFrame(1),
+      enter: actions.togglePlay,
       '[': () => editor.setOptions({ size: Math.max(MIN_BRUSH_SIZE, size - 1) }),
       ']': () => editor.setOptions({ size: Math.min(MAX_BRUSH_SIZE, size + 1) }),
     };

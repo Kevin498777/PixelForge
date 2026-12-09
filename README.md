@@ -24,6 +24,11 @@ Estado: **Fase 1** (editor base: un frame y una capa).
 - Zoom: rueda del mouse, pellizco, botones o `+` y `-`. `0` ajusta a la pantalla.
 - Desplazar: espacio + arrastrar, botón central o dos dedos.
 - Deshacer `Ctrl+Z`, rehacer `Ctrl+Y` o `Ctrl+Shift+Z`. Nuevo `Ctrl+N`, abrir `Ctrl+O`, guardar `Ctrl+S`.
+- Capas (panel derecho): nueva, duplicar, borrar, subir y bajar, arrastrar por el asa para reordenar, ojo (visible), candado (bloqueada), opacidad, doble clic en el nombre para renombrar. Solo se pinta en la capa activa, y no si está oculta o bloqueada.
+- Línea de tiempo (abajo): una fila por capa y una columna por frame. Clic en una celda elige capa y frame; `Mayús`+clic elige un rango de frames. Botones para nuevo, duplicar, borrar y mover frames, duración por frame (ms) y FPS global.
+- Reproducción: `Enter` reproduce o pausa. `,` y `.` van al frame anterior y siguiente. Bucle, ida y vuelta (ping-pong) y tags: elige frames con `Mayús`+clic, crea el tag y elígelo en la lista o en su barra para reproducir solo esa parte.
+- Onion skin: frames anteriores en rojo y siguientes en azul, con cantidad y opacidad ajustables. Vista previa flotante a tamaño real y escalada, se mueve arrastrando su barra.
+- Todo (capas, frames, tags, propiedades) se puede deshacer.
 - Guardar y abrir: en Chrome y Edge se elige una carpeta pixproj del disco. En otros navegadores se descarga y se importa un `.zip`.
 
 ## Requisitos

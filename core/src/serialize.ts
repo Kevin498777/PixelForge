@@ -1,3 +1,4 @@
+import { isCelEmpty } from './compose';
 import type { Cel, Frame, Project } from './model';
 import { celPath, PROJECT_JSON } from './paths';
 import { parseProjectJson, ProjectValidationError, validateProjectJson, type ProjectFile } from './schema';
@@ -17,7 +18,14 @@ export interface PngCodec {
 /** A pixproj folder held in memory: relative path -> file bytes. */
 export type ProjectFiles = Map<string, Uint8Array>;
 
-/** Converts the in-memory project to its project.json shape (cels become paths). */
+/** Cels that get a PNG: fully transparent ones are left out of the files and of project.json. */
+function savedCelIds(frame: Frame): string[] {
+  return Object.entries(frame.cels)
+    .filter(([, cel]) => !isCelEmpty(cel))
+    .map(([layerId]) => layerId);
+}
+
+/** Converts the in-memory project to its project.json shape (cels become paths, empty cels are omitted). */
 export function toProjectFile(project: Project): ProjectFile {
   return {
     version: project.version,
@@ -30,7 +38,7 @@ export function toProjectFile(project: Project): ProjectFile {
     frames: project.frames.map((frame) => ({
       id: frame.id,
       duration: frame.duration,
-      cels: Object.fromEntries(Object.keys(frame.cels).map((layerId) => [layerId, celPath(frame.id, layerId)])),
+      cels: Object.fromEntries(savedCelIds(frame).map((layerId) => [layerId, celPath(frame.id, layerId)])),
     })),
     tags: project.tags.map((tag) => ({ ...tag })),
     metadata: structuredClone(project.metadata),
@@ -66,8 +74,9 @@ export function projectToFiles(project: Project, codec: PngCodec): ProjectFiles 
   const files: ProjectFiles = new Map();
   files.set(PROJECT_JSON, new TextEncoder().encode(`${JSON.stringify(projectFile, null, 2)}\n`));
   for (const frame of project.frames) {
-    for (const [layerId, cel] of Object.entries(frame.cels)) {
-      files.set(celPath(frame.id, layerId), codec.encode(cel));
+    for (const layerId of savedCelIds(frame)) {
+      const cel = frame.cels[layerId];
+      if (cel) files.set(celPath(frame.id, layerId), codec.encode(cel));
     }
   }
   return files;

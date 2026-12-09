@@ -1,17 +1,28 @@
-import { floodFillIndices, getPixel, packRgba, PixelRecorder, readPacked, shiftCel } from '@pixelforge/core';
+import {
+  compositeFrame,
+  floodFillIndices,
+  getPixel,
+  packRgba,
+  PixelRecorder,
+  readPacked,
+  shiftCel,
+  type Cel,
+} from '@pixelforge/core';
 import type { Editor } from '../editor';
 import { paintColor, type Tool, type ToolPointer } from './tool';
 
-/** Paint bucket: one click, one history step. */
+/** Paint bucket: one click, one history step. Works on the active layer only. */
 export function createFillTool(): Tool {
   return {
     id: 'fill',
     label: 'Balde de relleno',
     shortcut: 'G',
     begin(editor: Editor, pointer: ToolPointer) {
+      const cel = editor.editableCel();
+      if (!cel) return;
       const { tolerance, contiguous } = editor.options;
-      const indices = floodFillIndices(editor.cel, pointer.x, pointer.y, { tolerance, contiguous });
-      const recorder = new PixelRecorder(editor.cel);
+      const indices = floodFillIndices(cel, pointer.x, pointer.y, { tolerance, contiguous });
+      const recorder = new PixelRecorder(cel);
       const color = paintColor(editor, pointer);
       for (const index of indices) recorder.setIndex(index, color);
       editor.commit(recorder.commit('Relleno'));
@@ -23,24 +34,36 @@ export function createFillTool(): Tool {
   };
 }
 
-/** Eyedropper: picks the exact color (alpha included) into the slot of the button used. */
+/**
+ * Eyedropper: picks the exact color (alpha included) of what is seen (all
+ * visible layers) into the slot of the button used.
+ */
 export function createEyedropperTool(): Tool {
+  // Composited once per press: dragging only reads pixels.
+  let seen: Cel | null = null;
   const pick = (editor: Editor, pointer: ToolPointer): void => {
-    const pixel = getPixel(editor.cel, pointer.x, pointer.y);
+    const pixel = seen && getPixel(seen, pointer.x, pointer.y);
     if (pixel) editor.setColor(pointer.slot, packRgba(pixel));
   };
   return {
     id: 'eyedropper',
     label: 'Cuentagotas',
     shortcut: 'I',
-    begin: pick,
+    begin(editor: Editor, pointer: ToolPointer) {
+      seen = compositeFrame(editor.project, editor.frameIndex);
+      pick(editor, pointer);
+    },
     move: pick,
-    end() {},
-    cancel() {},
+    end() {
+      seen = null;
+    },
+    cancel() {
+      seen = null;
+    },
   };
 }
 
-/** Moves the whole cel content. Shown as an offset while dragging, applied on release. */
+/** Moves the whole content of the active cel. Shown as an offset while dragging, applied on release. */
 export function createMoveTool(): Tool {
   let startX = 0;
   let startY = 0;
@@ -49,6 +72,7 @@ export function createMoveTool(): Tool {
     label: 'Mover',
     shortcut: 'V',
     begin(editor: Editor, pointer: ToolPointer) {
+      if (!editor.editableCel()) return;
       startX = pointer.x;
       startY = pointer.y;
       editor.moveOffset = { dx: 0, dy: 0 };
@@ -62,15 +86,16 @@ export function createMoveTool(): Tool {
     end(editor: Editor, pointer: ToolPointer) {
       if (!editor.moveOffset) return;
       editor.moveOffset = null;
+      const cel = editor.editableCel();
       const dx = pointer.x - startX;
       const dy = pointer.y - startY;
-      if (dx !== 0 || dy !== 0) {
-        const moved = shiftCel(editor.cel, dx, dy);
-        const recorder = new PixelRecorder(editor.cel);
-        const total = editor.cel.width * editor.cel.height;
+      if (cel && (dx !== 0 || dy !== 0)) {
+        const moved = shiftCel(cel, dx, dy);
+        const recorder = new PixelRecorder(cel);
+        const total = cel.width * cel.height;
         for (let i = 0; i < total; i++) {
           const color = readPacked(moved, i);
-          if (color !== readPacked(editor.cel, i)) recorder.setIndex(i, color);
+          if (color !== readPacked(cel, i)) recorder.setIndex(i, color);
         }
         editor.commit(recorder.commit('Mover'));
       }

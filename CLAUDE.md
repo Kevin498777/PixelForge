@@ -115,7 +115,12 @@ Una tarea está terminada solo si:
 - 2026-12-09 (Fase 1): colores en bucles calientes como `PackedColor` (entero 0xRRGGBBAA) para no crear objetos por píxel.
 - 2026-12-09 (Fase 1): guardar/abrir pasa por `app/src/platform/storage.ts` (`ProjectStorage`): carpeta pixproj con File System Access API o, si no existe, `.zip`. Al guardar en una carpeta nueva que ya tiene `project.json` se pide confirmación.
 
-## 14. Mapa del código (actualizado en Fase 1)
+- 2026-12-09 (Fase 2): las operaciones de capas, frames y tags viven en `core/src/ops/` y devuelven `Command` sin aplicar; el editor las ejecuta con `editor.run(command)`. Los trazos de píxeles siguen con `editor.commit` (ya aplicados).
+- 2026-12-09 (Fase 2): una celda vacía y una ausente son lo mismo. El editor crea la celda al pintar (sin historial) y al guardar se omiten las celdas transparentes. Los comandos que quitan capas o frames guardan los objetos `Cel` que había al quitarlos, para que deshacer/rehacer no pierda lo pintado después ni rompa los `PixelCommand` antiguos.
+- 2026-12-09 (Fase 2): los ids nuevos de capa y frame son el mayor existente + 1; nunca se renombran los existentes.
+- 2026-12-09 (Fase 2): cambiar el FPS global reescribe la duración de todos los frames (la duración por frame manda al reproducir).
+
+## 14. Mapa del código (actualizado en Fase 2)
 
 Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`.
 
@@ -127,13 +132,16 @@ Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test
 - `core/src/draw/`: `plotLine` (Bresenham simétrica), `stampBrush`/`withBrush` (1-8 px), `plotRect`, `plotEllipse`, `floodFillIndices` (tolerancia, contiguo/global), `shiftCel`. Todas puras: emiten puntos o devuelven índices, no pintan.
 - `core/src/history/`: `History` (deshacer/rehacer ilimitado), `PixelRecorder` y `PixelCommand`.
 - `core/src/png.ts`: `encodePng`/`decodePng`/`purePngCodec`. `core/src/zip.ts`: `projectToZip`/`projectFromZip` con límites de tamaño.
-- `core/test/`: round-trip, validación, dibujo, historial, PNG y zip.
-- `app/src/editor.ts`: estado del editor (proyecto, celda activa, colores, herramienta, opciones, viewport) con eventos `subscribe/emit`. Sin DOM.
+- `core/src/ops/`: `layers.ts`, `frames.ts`, `tags.ts` (operaciones con deshacer) y `command.ts` (`makeCommand`).
+- `core/src/compose.ts`: `compositeFrame`, `blendOver`, `isCelEmpty`. `core/src/playback.ts`: `playSequence`, `nextPosition`.
+- `core/test/`: round-trip (incluye varias capas y frames), validación, dibujo, historial, operaciones, composición y reproducción, PNG y zip.
+- `app/src/editor.ts`: estado del editor (proyecto, frame y capa activos, `editableCel()`, `run`/`commit`, onion skin, colores, herramienta, opciones, viewport) con eventos `subscribe/emit`. Sin DOM.
 - `app/src/viewport.ts`: zoom y conversión pantalla→píxel (puro, con tests en `app/test/`).
 - `app/src/tools/`: una herramienta por archivo, interfaz `Tool` (`begin/move/end/cancel` con coordenadas de píxel).
-- `app/src/render/renderer.ts`: dibuja tablero, celda, vista previa y rejilla (desde zoom 8x), una vez por frame de animación.
+- `app/src/render/renderer.ts`: dibuja tablero, onion skin, capas visibles con su opacidad, vista previa de herramientas y rejilla (desde zoom 8x), una vez por frame de animación. `thumbnail.ts`: miniaturas de la línea de tiempo.
+- `app/src/playback/player.ts`: reproducción (respeta la duración de cada frame, bucle, ping-pong, tags).
 - `app/src/input/`: puntero (dibujo, pan con espacio/botón central/dos dedos, pellizco, rueda) y atajos de teclado.
-- `app/src/ui/`: barra superior, herramientas, panel de color, opciones y diálogo de nuevo proyecto.
+- `app/src/ui/`: barra superior, herramientas, panel de color, opciones, diálogo de nuevo proyecto, `layersPanel.ts`, `timeline.ts` (hoja de exposición, tags, controles), `previewWindow.ts` y `dragReorder.ts` (reordenar arrastrando con puntero o dedo).
 - `app/src/platform/storage.ts`: capa de guardado/apertura (web hoy, Android en la Fase 7).
 - `skill/`: reservada para la Fase 6.
 - Formato completo en `docs/FORMATO.md`.

@@ -59,6 +59,7 @@ export function createShapeTool(kind: ShapeKind): Tool {
     label: LABELS[kind].label,
     shortcut: LABELS[kind].shortcut,
     begin(editor: Editor, pointer: ToolPointer) {
+      if (!editor.editableCel()) return;
       startX = pointer.x;
       startY = pointer.y;
       color = paintColor(editor, pointer);
@@ -71,7 +72,12 @@ export function createShapeTool(kind: ShapeKind): Tool {
     end(editor: Editor, pointer: ToolPointer) {
       if (!active) return;
       active = false;
-      const recorder = new PixelRecorder(editor.cel);
+      const cel = editor.editableCel();
+      if (!cel) {
+        clearPreview(editor);
+        return;
+      }
+      const recorder = new PixelRecorder(cel);
       drawShape(kind, editor, startX, startY, pointer.x, pointer.y, (px, py) => recorder.set(px, py, color));
       clearPreview(editor);
       editor.commit(recorder.commit(LABELS[kind].label));

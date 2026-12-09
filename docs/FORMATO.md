@@ -16,7 +16,7 @@ MiSprite/
 ```
 
 - `project.json`: datos del proyecto, en UTF-8.
-- `frames/`: un PNG por celda (frame + capa). Las celdas vacías no tienen PNG.
+- `frames/`: un PNG por celda (frame + capa). Las celdas vacías (todo transparente) no tienen PNG ni aparecen en `project.json`: al guardar se omiten.
 
 ## project.json
 
@@ -115,6 +115,11 @@ Se rechaza: JSON mal formado, campos que faltan o con el tipo incorrecto, colore
 | `projectToFiles(project, codec)` | todos | Proyecto → mapa `ruta -> bytes` (la carpeta en memoria). Valida antes. |
 | `projectFromFiles(files, codec)` | todos | Mapa `ruta -> bytes` → proyecto. Valida todo. |
 | `projectToZip(project, codec)` / `projectFromZip(bytes, codec)` | todos | Proyecto ↔ `.zip` (ver abajo). |
+| `addLayer`, `removeLayer`, `duplicateLayer`, `moveLayer`, `setLayerProps` | todos | Operaciones de capas. Devuelven un `Command` sin aplicar: se llama `redo()` y se guarda en `History`. |
+| `addFrame`, `duplicateFrame`, `removeFrame`, `moveFrame`, `setFrameDuration`, `setProjectFps` | todos | Operaciones de frames. Ajustan los tags al insertar o borrar frames. |
+| `addTag`, `updateTag`, `removeTag` | todos | Tags con rango validado. |
+| `compositeFrame(project, index)` / `isCelEmpty(cel)` | todos | Imagen final de un frame (capas visibles con su opacidad) y detección de celdas vacías. |
+| `playSequence(range)` / `nextPosition(pos, len, loop)` | todos | Orden de reproducción (adelante o ping-pong) y avance con o sin bucle. |
 | `loadProject(dir)` / `saveProject(dir, project)` | Node (`@pixelforge/core/node`) | Leer y escribir la carpeta en disco. `saveProject` no borra archivos ni hace respaldos: eso le corresponde a quien lo llama. |
 
 `codec` es un `PngCodec` (`encode`/`decode`). En Node se usa `nodePngCodec` (pngjs). En el navegador se usa `purePngCodec`, escrito en TypeScript puro: el canvas del navegador premultiplica el alfa y cambiaría los colores semitransparentes.

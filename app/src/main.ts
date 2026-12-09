@@ -3,10 +3,14 @@ import { Editor } from './editor';
 import { attachCanvasInput } from './input/canvasInput';
 import { attachShortcuts } from './input/shortcuts';
 import { createStorage, type SaveTarget } from './platform/storage';
+import { Player } from './playback/player';
 import { Renderer } from './render/renderer';
 import './styles.css';
 import { mountColorPanel } from './ui/colorPanel';
+import { mountLayersPanel } from './ui/layersPanel';
 import { createNewProjectDialog } from './ui/newProjectDialog';
+import { mountPreviewWindow } from './ui/previewWindow';
+import { mountTimeline } from './ui/timeline';
 import { mountToolbar } from './ui/toolbar';
 import { mountToolOptions } from './ui/toolOptions';
 import { mountTopBar } from './ui/topBar';
@@ -73,13 +77,20 @@ const actions = {
       if (!result) return;
       saveTarget = result.target;
       editor.markSaved();
-      status.textContent = storage.mode === 'folder' ? 'Proyecto guardado' : 'Proyecto descargado como .zip';
+      editor.notify(storage.mode === 'folder' ? 'Proyecto guardado' : 'Proyecto descargado como .zip');
     } catch (error) {
       showError('guardar el proyecto', error);
     }
   },
   zoom,
   fit,
+};
+
+const player = new Player(editor);
+const stepFrame = (direction: 1 | -1): void => {
+  player.stop();
+  const count = editor.project.frames.length;
+  editor.selectFrame((editor.frameIndex + direction + count) % count);
 };
 
 new Renderer(canvas, editor);
@@ -93,6 +104,9 @@ mountTopBar(query('#topbar'), editor, {
 mountToolbar(query('#toolbar'), editor);
 mountColorPanel(query('#color-panel'), editor);
 mountToolOptions(query('#tool-options'), editor);
+mountLayersPanel(query('#layers-panel'), editor);
+const preview = mountPreviewWindow(query('.stage'), editor);
+mountTimeline(query('#timeline'), editor, player, preview.toggle);
 
 const isSpaceHeld = attachShortcuts(editor, {
   newProject: () => void actions.newProject(),
@@ -100,14 +114,34 @@ const isSpaceHeld = attachShortcuts(editor, {
   save: () => void actions.save(),
   zoom,
   fit,
+  stepFrame,
+  togglePlay: () => player.toggle(),
+});
+
+// Status bar: cursor coordinates, or a message for a few seconds.
+let coords = '';
+let messageTimer: ReturnType<typeof setTimeout> | null = null;
+const showStatus = (): void => {
+  status.textContent = messageTimer ? editor.statusMessage : coords;
+};
+editor.subscribe((kind) => {
+  if (kind !== 'status') return;
+  if (messageTimer) clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => {
+    messageTimer = null;
+    showStatus();
+  }, 3000);
+  showStatus();
 });
 attachCanvasInput(canvas, editor, {
   isSpaceHeld,
   onHover: (pixel) => {
     const inside =
       pixel && pixel.x >= 0 && pixel.y >= 0 && pixel.x < editor.project.width && pixel.y < editor.project.height;
-    status.textContent = inside ? `${pixel.x}, ${pixel.y}` : '';
+    coords = inside ? `${pixel.x}, ${pixel.y}` : '';
+    showStatus();
   },
+  beforeDraw: () => player.stop(),
 });
 
 window.addEventListener('beforeunload', (event) => {

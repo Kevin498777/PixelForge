@@ -30,7 +30,9 @@ export function createPencil(erase: boolean): Tool {
     label: erase ? 'Borrador' : 'Lápiz',
     shortcut: erase ? 'E' : 'B',
     begin(editor: Editor, pointer: ToolPointer) {
-      recorder = new PixelRecorder(editor.cel);
+      const cel = editor.editableCel();
+      if (!cel) return;
+      recorder = new PixelRecorder(cel);
       color = erase ? TRANSPARENT : paintColor(editor, pointer);
       lastX = pointer.x;
       lastY = pointer.y;
