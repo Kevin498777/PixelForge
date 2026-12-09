@@ -114,9 +114,19 @@ Se rechaza: JSON mal formado, campos que faltan o con el tipo incorrecto, colore
 | `parseProjectJson(text)` / `validateProjectJson(value)` | todos | Valida el contenido de `project.json`. |
 | `projectToFiles(project, codec)` | todos | Proyecto → mapa `ruta -> bytes` (la carpeta en memoria). Valida antes. |
 | `projectFromFiles(files, codec)` | todos | Mapa `ruta -> bytes` → proyecto. Valida todo. |
+| `projectToZip(project, codec)` / `projectFromZip(bytes, codec)` | todos | Proyecto ↔ `.zip` (ver abajo). |
 | `loadProject(dir)` / `saveProject(dir, project)` | Node (`@pixelforge/core/node`) | Leer y escribir la carpeta en disco. `saveProject` no borra archivos ni hace respaldos: eso le corresponde a quien lo llama. |
 
-`codec` es un `PngCodec` (`encode`/`decode`). En Node se usa `nodePngCodec` (pngjs); el navegador tendrá el suyo.
+`codec` es un `PngCodec` (`encode`/`decode`). En Node se usa `nodePngCodec` (pngjs). En el navegador se usa `purePngCodec`, escrito en TypeScript puro: el canvas del navegador premultiplica el alfa y cambiaría los colores semitransparentes.
+
+## Proyecto en .zip
+
+Para navegadores sin acceso a carpetas, y para pasar proyectos entre dispositivos, un pixproj se puede empaquetar en un `.zip` (por convención `Nombre.pixproj.zip`). No es un formato distinto: el `.zip` contiene la misma carpeta.
+
+- Al exportar, `project.json` y `frames/` van en la raíz del `.zip`.
+- Al importar se acepta también un `.zip` que contenga una única carpeta con el proyecto dentro (`MiSprite/project.json`), como el que crea "Comprimir carpeta" en Windows.
+- Solo se leen `project.json` y los `frames/*.png`; el resto se ignora.
+- Límites: 20 000 entradas, 256 MiB descomprimido en total, y los límites por archivo de arriba.
 
 ## Cambios de versión
 

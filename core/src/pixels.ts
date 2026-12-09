@@ -72,3 +72,43 @@ export function setPixel(cel: Cel, x: number, y: number, color: Rgba): boolean {
 export function cloneCel(cel: Cel): Cel {
   return { width: cel.width, height: cel.height, data: new Uint8ClampedArray(cel.data) };
 }
+
+/*
+ * Packed colors: one unsigned 32-bit number 0xRRGGBBAA. Hot loops (drawing,
+ * fill, history) use them to avoid allocating an object per pixel.
+ */
+export type PackedColor = number;
+
+export const TRANSPARENT: PackedColor = 0;
+
+export function packRgba({ r, g, b, a }: Rgba): PackedColor {
+  return ((r << 24) | (g << 16) | (b << 8) | a) >>> 0;
+}
+
+export function unpackRgba(color: PackedColor): Rgba {
+  return { r: (color >>> 24) & 255, g: (color >>> 16) & 255, b: (color >>> 8) & 255, a: color & 255 };
+}
+
+export function hexToPacked(hex: string): PackedColor {
+  return packRgba(hexToRgba(hex));
+}
+
+export function packedToHex(color: PackedColor): string {
+  return rgbaToHex(unpackRgba(color));
+}
+
+/** Reads pixel number `index` (y * width + x). The caller guarantees it is in range. */
+export function readPacked(cel: Cel, index: number): PackedColor {
+  const i = index * 4;
+  const d = cel.data;
+  return (((d[i] ?? 0) << 24) | ((d[i + 1] ?? 0) << 16) | ((d[i + 2] ?? 0) << 8) | (d[i + 3] ?? 0)) >>> 0;
+}
+
+/** Writes pixel number `index` (y * width + x). The caller guarantees it is in range. */
+export function writePacked(cel: Cel, index: number, color: PackedColor): void {
+  const i = index * 4;
+  cel.data[i] = (color >>> 24) & 255;
+  cel.data[i + 1] = (color >>> 16) & 255;
+  cel.data[i + 2] = (color >>> 8) & 255;
+  cel.data[i + 3] = color & 255;
+}

@@ -110,8 +110,12 @@ Una tarea está terminada solo si:
 - 2026-12-09: los paquetes del monorepo exportan su código fuente `.ts` (sin paso de compilación propio); Vite, Vitest y TypeScript lo consumen directamente. `build` de `/core` solo comprueba tipos.
 - 2026-12-09: el códec PNG se inyecta (`PngCodec`) para que `/core` no dependa de Node ni del navegador; ESLint prohíbe importar `node:*` o `pngjs` en `/core` fuera de `core/src/node`.
 - 2026-12-09: id de frame entero (0, 1, 2…); el `NNN` de los PNG es ese id con 3 dígitos. Los tags usan posiciones en la lista de frames.
+- 2026-12-09 (Fase 1): dependencia `fflate` en `/core` para zlib (PNG) y `.zip`. El navegador usa `purePngCodec` (PNG en TypeScript puro) porque el canvas premultiplica el alfa y altera colores semitransparentes; Node sigue con pngjs.
+- 2026-12-09 (Fase 1): algoritmos de dibujo e historial viven en `/core` (los reutilizará la skill). Las herramientas de la app solo traducen coordenadas y pintan con `PixelRecorder`, que guarda solo los píxeles tocados y produce un `PixelCommand` por trazo.
+- 2026-12-09 (Fase 1): colores en bucles calientes como `PackedColor` (entero 0xRRGGBBAA) para no crear objetos por píxel.
+- 2026-12-09 (Fase 1): guardar/abrir pasa por `app/src/platform/storage.ts` (`ProjectStorage`): carpeta pixproj con File System Access API o, si no existe, `.zip`. Al guardar en una carpeta nueva que ya tiene `project.json` se pide confirmación.
 
-## 14. Mapa del código (actualizado en Fase 0)
+## 14. Mapa del código (actualizado en Fase 1)
 
 Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`.
 
@@ -119,8 +123,17 @@ Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test
 - `core/src/schema.ts`: esquema zod de `project.json`, `ProjectValidationError` con mensajes `campo: motivo`.
 - `core/src/serialize.ts`: `validateProject`, `projectToFiles` / `projectFromFiles` (carpeta en memoria `ruta -> bytes`), interfaz `PngCodec`.
 - `core/src/node/index.ts` (`@pixelforge/core/node`): `nodePngCodec` (pngjs), `loadProject(dir)`, `saveProject(dir, project)`.
-- `core/src/pixels.ts`, `create.ts`, `paths.ts`: utilidades de píxeles, proyecto nuevo y rutas de PNG.
-- `core/test/`: round-trip (memoria y disco) y validación.
-- `app/`: Vite mínimo; la interfaz empieza en la Fase 1.
+- `core/src/pixels.ts`, `create.ts`, `paths.ts`: utilidades de píxeles (`Rgba` y `PackedColor`), proyecto nuevo y rutas de PNG.
+- `core/src/draw/`: `plotLine` (Bresenham simétrica), `stampBrush`/`withBrush` (1-8 px), `plotRect`, `plotEllipse`, `floodFillIndices` (tolerancia, contiguo/global), `shiftCel`. Todas puras: emiten puntos o devuelven índices, no pintan.
+- `core/src/history/`: `History` (deshacer/rehacer ilimitado), `PixelRecorder` y `PixelCommand`.
+- `core/src/png.ts`: `encodePng`/`decodePng`/`purePngCodec`. `core/src/zip.ts`: `projectToZip`/`projectFromZip` con límites de tamaño.
+- `core/test/`: round-trip, validación, dibujo, historial, PNG y zip.
+- `app/src/editor.ts`: estado del editor (proyecto, celda activa, colores, herramienta, opciones, viewport) con eventos `subscribe/emit`. Sin DOM.
+- `app/src/viewport.ts`: zoom y conversión pantalla→píxel (puro, con tests en `app/test/`).
+- `app/src/tools/`: una herramienta por archivo, interfaz `Tool` (`begin/move/end/cancel` con coordenadas de píxel).
+- `app/src/render/renderer.ts`: dibuja tablero, celda, vista previa y rejilla (desde zoom 8x), una vez por frame de animación.
+- `app/src/input/`: puntero (dibujo, pan con espacio/botón central/dos dedos, pellizco, rueda) y atajos de teclado.
+- `app/src/ui/`: barra superior, herramientas, panel de color, opciones y diálogo de nuevo proyecto.
+- `app/src/platform/storage.ts`: capa de guardado/apertura (web hoy, Android en la Fase 7).
 - `skill/`: reservada para la Fase 6.
 - Formato completo en `docs/FORMATO.md`.

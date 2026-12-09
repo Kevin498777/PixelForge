@@ -3,10 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
     <title>PixelForge</title>
   </head>
   <body>
-    <main id="app"></main>
+    <div class="app">
+      <header id="topbar" class="topbar" aria-label="Archivo y vista"></header>
+      <nav id="toolbar" class="toolbar" aria-label="Herramientas"></nav>
+      <main class="stage">
+        <canvas id="canvas" aria-label="Lienzo"></canvas>
+        <div id="status" class="status" aria-live="polite"></div>
+      </main>
+      <aside class="panel">
+        <section id="color-panel" aria-label="Color"></section>
+        <section id="tool-options" aria-label="Opciones de la herramienta"></section>
+      </aside>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
