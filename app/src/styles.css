@@ -972,3 +972,34 @@ textarea {
     transition: none;
   }
 }
+
+/* Help: shortcuts and gestures */
+.help-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.help-columns h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.help-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.help-table th,
+.help-table td {
+  padding: 3px 6px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+.help-table th {
+  white-space: nowrap;
+  font-family: ui-monospace, monospace;
+  font-weight: normal;
+  color: var(--accent);
+}

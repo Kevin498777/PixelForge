@@ -33,6 +33,7 @@ import { createExportDialog } from './ui/exportDialog';
 import { createImportDialog } from './ui/importDialog';
 import { el } from './ui/dom';
 import { askRecovery, createRecentDialog } from './ui/recentDialog';
+import { createHelpDialog } from './ui/helpDialog';
 import { mountViewPanel } from './ui/viewPanel';
 import { fitViewport, stepZoom, zoomAt } from './viewport';
 
@@ -174,6 +175,7 @@ const fullscreen = {
     return (leave ? document.exitFullscreen() : document.documentElement.requestFullscreen()).then(() => !leave);
   },
 };
+const helpDialog = createHelpDialog();
 const transformDialog = createTransformDialog(editor);
 const videoDialog = createVideoDialog(editor);
 const exportDialog = createExportDialog(editor, videoDialog.open);
@@ -190,6 +192,7 @@ mountTopBar(query('#topbar'), editor, {
   exportImage: exportDialog.open,
   importFile: () => void importDialog.open(),
   fullscreen: fullscreen.available ? fullscreen.toggle : null,
+  help: helpDialog.open,
 });
 mountToolbar(query('#toolbar'), editor);
 mountColorPanel(query('#color-panel'), editor);
@@ -212,6 +215,7 @@ const isSpaceHeld = attachShortcuts(editor, {
   togglePlay: () => player.toggle(),
   exportImage: exportDialog.open,
   importFile: () => void importDialog.open(),
+  help: helpDialog.open,
 });
 
 // Status bar: cursor coordinates, or a message for a few seconds.
@@ -286,15 +290,17 @@ new ResizeObserver(() => {
   lastSize = size;
 }).observe(canvas);
 
-// After an unexpected close, offer the copy that had unsaved changes.
+// After an unexpected close, offer the copy that had unsaved changes; on the very
+// first visit, show the short tutorial instead.
 void (async () => {
   try {
     const item = await findRecovery();
-    if (!item) return;
+    if (!item) return helpDialog.maybeShowTutorial();
     if (await askRecovery(item)) await openRecent(item.id, true);
     else await markRecentSaved(item.id);
   } catch {
     // IndexedDB unavailable (e.g. some private modes): nothing to recover.
+    helpDialog.maybeShowTutorial();
   }
 })();
 

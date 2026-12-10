@@ -21,6 +21,7 @@ export interface ShortcutActions {
   togglePlay: () => void;
   exportImage: () => void;
   importFile: () => void;
+  help: () => void;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -92,6 +93,8 @@ export function attachShortcuts(editor: Editor, actions: ShortcutActions): () =>
       backspace: () => deleteSelection(editor),
       '[': () => editor.setOptions({ size: Math.max(MIN_BRUSH_SIZE, size - 1) }),
       ']': () => editor.setOptions({ size: Math.min(MAX_BRUSH_SIZE, size + 1) }),
+      '?': actions.help,
+      f1: actions.help,
     };
     const handler = simple[key];
     if (handler) {

@@ -15,6 +15,8 @@ export interface TopBarActions {
   importFile: () => void;
   /** Toggles full screen and resolves to the new state; null where full screen is not possible. */
   fullscreen: (() => Promise<boolean>) | null;
+  /** Opens the shortcuts and gestures screen. */
+  help: () => void;
 }
 
 /** File actions, undo/redo, zoom and grid toggle, plus the project title. */
@@ -102,6 +104,7 @@ export function mountTopBar(container: HTMLElement, editor: Editor, actions: Top
     iconButton('Ajustar a la pantalla', '0', ICONS['fit'] ?? '', actions.fit),
     grid,
     ...(fullscreen ? [fullscreen] : []),
+    iconButton('Ayuda: atajos y gestos', '?', ICONS['help'] ?? '', actions.help),
     title,
   );
 
