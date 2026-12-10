@@ -98,7 +98,12 @@ async function openRecent(id: string, recovered = false): Promise<void> {
       return;
     }
     const { project, record } = found;
-    showProject(project, record.dir ? { kind: 'folder', dir: record.dir } : null, id);
+    const target: SaveTarget | null = record.dir
+      ? { kind: 'folder', dir: record.dir }
+      : record.deviceName
+        ? { kind: 'device', name: record.deviceName }
+        : null;
+    showProject(project, target, id);
     if (record.unsaved) editor.markUnsaved();
     editor.notify(recovered ? 'Trabajo recuperado' : `Abierto desde recientes: ${project.name}`);
   } catch (error) {

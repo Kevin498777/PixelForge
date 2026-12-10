@@ -36,6 +36,8 @@ export interface RecentRecord {
   thumbnail: Uint8Array;
   /** Folder it was opened from or saved to, so "Guardar" can go back there. */
   dir?: FileSystemDirectoryHandle;
+  /** Android app: file name in Documents/PixelForge it was saved to. */
+  deviceName?: string;
 }
 
 export type RecentSummary = Omit<RecentRecord, 'zip'>;
@@ -116,6 +118,7 @@ const newId = (): string =>
 export class Autosave {
   private id = newId();
   private dir: FileSystemDirectoryHandle | undefined;
+  private deviceName: string | undefined;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private writing: Promise<void> = Promise.resolve();
   /** Only cels changed since the last copy are compressed again. */
@@ -144,6 +147,13 @@ export class Autosave {
     this.cancel();
     this.id = recentId ?? newId();
     this.dir = target?.kind === 'folder' ? target.dir : undefined;
+    this.deviceName = target?.kind === 'device' ? target.name : undefined;
+    if (!recentId && this.deviceName && this.available) {
+      // The same Documents file already in the list reuses its entry.
+      const name = this.deviceName;
+      const same = (await listRecent().catch(() => [])).find((r) => r.deviceName === name);
+      if (same) this.id = same.id;
+    }
     if (!recentId && this.dir && this.available) {
       try {
         for (const r of await listRecent()) {
@@ -163,6 +173,7 @@ export class Autosave {
   /** The project was saved to a file (maybe to a new folder). */
   saved(target: SaveTarget | null): void {
     if (target?.kind === 'folder') this.dir = target.dir;
+    if (target?.kind === 'device') this.deviceName = target.name;
     this.flush();
   }
 
@@ -195,6 +206,7 @@ export class Autosave {
         zip: projectToZip(project, this.codec),
         thumbnail: encodePng(renderFrame(project, 0, { scale: 1, background: null })),
         ...(this.dir ? { dir: this.dir } : {}),
+        ...(this.deviceName ? { deviceName: this.deviceName } : {}),
       };
     } catch (error) {
       console.warn('Autoguardado: no se pudo preparar la copia', error);

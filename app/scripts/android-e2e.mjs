@@ -207,6 +207,12 @@ const key = async (name) => {
   await sleep(600);
 };
 
+/** Back out of a system screen (share sheet, file picker); some need more than one press. */
+async function backToApp() {
+  for (let i = 0; i < 4 && !foreground().includes(APP); i++) await key('KEYCODE_BACK');
+  await waitFor('de vuelta en la app', () => foreground().includes(APP), 5_000);
+}
+
 async function launch({ fresh = false } = {}) {
   if (fresh) shell(`pm clear ${APP}`);
   shell(`am start -W -n ${ACTIVITY}`);
@@ -424,17 +430,38 @@ async function main() {
       d.querySelector('form').requestSubmit();
     })()`);
     await waitFor('menú Compartir', () => /chooser|Resolver|sharesheet|intentresolver/i.test(foreground()), 10_000);
-    await key('KEYCODE_BACK');
-    await waitFor('de vuelta en la app', () => foreground().includes(APP), 5_000);
+    await backToApp();
   });
 
   await check('Abrir muestra el selector de archivos y cancelar no muestra errores', async () => {
     dialogAnswers.push(true); // "¿Descartar cambios?" if the drawing has unsaved changes
     await click('Abrir');
     await waitFor('selector de archivos', () => /documentsui|DocumentsActivity|picker/i.test(foreground()), 10_000);
-    await key('KEYCODE_BACK');
-    await waitFor('de vuelta en la app', () => foreground().includes(APP), 5_000);
+    await backToApp();
     dialogAnswers = [];
+  });
+
+  await check('Recientes recuerda el archivo de Documentos: Guardar vuelve a escribirlo', async () => {
+    await renameProject('e2e-reciente');
+    await click('Lápiz');
+    await touch([await canvasPoint(0.5, 0.5)]);
+    assert(painted(await saveAndRead('e2e-reciente')) === 1, 'no se guardó el primer píxel');
+    await renameProject('e2e-otro');
+    await click('Recientes');
+    await waitFor('lista de recientes', async () => (await openDialogs()) === 1);
+    await js(`(() => {
+      const d = [...document.querySelectorAll('dialog')].find((d) => d.open);
+      const item = [...d.querySelectorAll('.recent-open')].find((b) => /e2e-reciente/.test(b.textContent));
+      if (!item) throw new Error('e2e-reciente no está en Recientes');
+      item.click();
+    })()`);
+    await waitFor('recientes cerrado', async () => (await openDialogs()) === 0);
+    await click('Lápiz');
+    await touch([await canvasPoint(0.3, 0.3)]);
+    await touch([await canvasPoint(0.45, 0.45)]);
+    // No "¿Reemplazar?" question: it is the same file. An unexpected dialog is reported as a problem.
+    const info = await saveAndRead('e2e-reciente');
+    assert(painted(info) >= 2, `Guardar no actualizó Documentos/PixelForge/e2e-reciente (${painted(info)} píxeles)`);
   });
 
   await check('30 proyectos nuevos seguidos no hacen crecer la memoria sin límite', async () => {
