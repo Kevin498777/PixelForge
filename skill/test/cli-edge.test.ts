@@ -23,7 +23,7 @@ async function run(...argv: string[]): Promise<{ code: number; out: string; err:
     );
   } catch (error) {
     // An exception escaping main() is a bug in itself: the user would see a stack trace.
-    throw new Error(`main() lanzó en vez de devolver un código: ${String(error)}`);
+    throw new Error(`main() lanzó en vez de devolver un código: ${String(error)}`, { cause: error });
   }
   return { code, out, err };
 }
