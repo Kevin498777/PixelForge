@@ -60,6 +60,10 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
   const filled = check('Relleno');
   const contiguous = check('Solo área conectada');
   const pixelPerfect = check('Pixel perfect', 'Quita las esquinas en L al dibujar curvas (tamaño 1)');
+  const pressure = check(
+    'Presión del lápiz óptico',
+    'Con lápiz óptico, la presión cambia el tamaño de 1 px al tamaño elegido',
+  );
   const dither = select<DitherPattern>('Trama', [
     ['none', 'Sin trama'],
     ['checker', 'Tablero'],
@@ -113,6 +117,7 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
   filled.input.addEventListener('change', () => editor.setOptions({ filled: filled.input.checked }));
   contiguous.input.addEventListener('change', () => editor.setOptions({ contiguous: contiguous.input.checked }));
   pixelPerfect.input.addEventListener('change', () => editor.setOptions({ pixelPerfect: pixelPerfect.input.checked }));
+  pressure.input.addEventListener('change', () => editor.setOptions({ pressure: pressure.input.checked }));
   dither.input.addEventListener('change', () => editor.setOptions({ dither: dither.input.value as DitherPattern }));
   density.addEventListener('input', () => editor.setOptions({ ditherDensity: Number(density.value) / 100 }));
   alphaLock.input.addEventListener('change', () => editor.setOptions({ alphaLock: alphaLock.input.checked }));
@@ -173,6 +178,7 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
     toleranceRow,
     contiguous.row,
     pixelPerfect.row,
+    pressure.row,
     dither.row,
     densityRow,
     alphaLock.row,
@@ -204,6 +210,8 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
     contiguous.input.checked = options.contiguous;
     pixelPerfect.input.checked = options.pixelPerfect;
     pixelPerfect.input.disabled = options.size !== 1;
+    pressure.input.checked = options.pressure;
+    pressure.input.disabled = !!editor.customBrush;
     dither.input.value = options.dither;
     density.value = String(Math.round(options.ditherDensity * 100));
     densityValue.textContent = `${Math.round(options.ditherDensity * 100)}%`;
@@ -226,6 +234,7 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
       [toleranceRow, USES_FILL_OPTIONS],
       [contiguous.row, USES_FILL_OPTIONS],
       [pixelPerfect.row, USES_PIXEL_PERFECT],
+      [pressure.row, USES_BRUSH],
       [dither.row, USES_DITHER],
       [alphaLock.row, USES_MASKS],
       [onlyExisting.row, USES_MASKS],

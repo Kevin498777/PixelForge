@@ -63,8 +63,21 @@ export class CelSurface {
     this.image = ctx.createImageData(width, height);
   }
 
-  /** Copies the cel's pixels; null clears the surface (empty cel). */
-  upload(cel: Cel | null): void {
+  /** Copies the cel's pixels; null clears the surface (empty cel). With `box`, only that area. */
+  upload(cel: Cel | null, box?: readonly [number, number, number, number]): void {
+    if (cel && box && cel.width === this.image.width) {
+      const width = this.image.width;
+      const x0 = Math.max(0, box[0]);
+      const y0 = Math.max(0, box[1]);
+      const x1 = Math.min(width - 1, box[2]);
+      const y1 = Math.min(this.image.height - 1, box[3]);
+      if (x1 < x0 || y1 < y0) return;
+      for (let y = y0; y <= y1; y++) {
+        this.image.data.set(cel.data.subarray((y * width + x0) * 4, (y * width + x1 + 1) * 4), (y * width + x0) * 4);
+      }
+      this.context.putImageData(this.image, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+      return;
+    }
     if (cel) this.image.data.set(cel.data);
     else this.image.data.fill(0);
     this.context.putImageData(this.image, 0, 0);
@@ -101,6 +114,13 @@ export class Renderer {
   private edgeCache = new WeakMap<object, Float32Array>();
   private dirtyActive = true;
   private dirtyAll = true;
+  /** Area of the active cel to upload, or null for all of it (when dirtyActive). */
+  private activeBox: [number, number, number, number] | null = null;
+  /** Visible layers under the active one, composited; rebuilt when any of them may have changed. */
+  private below: CelSurface;
+  private belowValid = false;
+  /** While playing: the finished composite of each frame, so playback only draws images. */
+  private playbackCache = new Map<number, CelSurface>();
   private frameRequested = false;
 
   constructor(
@@ -112,6 +132,7 @@ export class Renderer {
     this.ctx = ctx;
     this.overlaySurface = new CelSurface(editor.project.width, editor.project.height);
     this.stack = new CelSurface(editor.project.width, editor.project.height);
+    this.below = new CelSurface(editor.project.width, editor.project.height);
     editor.subscribe((kind) => this.onChange(kind));
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
@@ -123,8 +144,26 @@ export class Renderer {
       this.onionCache.clear();
       this.overlaySurface = new CelSurface(this.editor.project.width, this.editor.project.height);
       this.stack = new CelSurface(this.editor.project.width, this.editor.project.height);
+      this.below = new CelSurface(this.editor.project.width, this.editor.project.height);
     }
-    if (kind === 'pixels') this.dirtyActive = true;
+    if (kind === 'pixels') {
+      // Tools report the area they wrote; any other pixel change (undo, replace color...) may touch every layer.
+      const box = this.editor.takeDirtyBox();
+      if (!box) this.dirtyAll = true;
+      else if (!this.dirtyActive) this.activeBox = box;
+      else if (this.activeBox) {
+        const a = this.activeBox;
+        this.activeBox = [
+          Math.min(a[0], box[0]),
+          Math.min(a[1], box[1]),
+          Math.max(a[2], box[2]),
+          Math.max(a[3], box[3]),
+        ];
+      }
+      this.dirtyActive = true;
+    }
+    if (kind === 'pixels' || kind === 'history' || kind === 'structure' || kind === 'project')
+      this.playbackCache.clear();
     if (kind === 'project' || kind === 'structure' || kind === 'selection') this.dirtyAll = true;
     // Any committed change may alter a frame shown as onion skin.
     if (kind === 'structure' || kind === 'history') this.onionCache.clear();
@@ -153,6 +192,11 @@ export class Renderer {
     this.requestRender();
   }
 
+  /** Draws right away (the benchmark page times this). */
+  renderNow(): void {
+    this.render();
+  }
+
   requestRender(): void {
     if (this.frameRequested) return;
     this.frameRequested = true;
@@ -179,12 +223,14 @@ export class Renderer {
         if (!editor.project.layers.some((l) => l.id === id)) this.layers.delete(id);
       }
       for (const layer of editor.project.layers) this.surfaceFor(layer.id).upload(frame.cels[layer.id] ?? null);
+      this.belowValid = false;
     } else if (this.dirtyActive) {
-      this.surfaceFor(editor.activeLayerId).upload(editor.activeCel);
+      this.surfaceFor(editor.activeLayerId).upload(editor.activeCel, this.activeBox ?? undefined);
     }
     if ((this.dirtyAll || this.dirtyActive) && editor.overlayActive) this.overlaySurface.upload(editor.overlay);
     this.dirtyAll = false;
     this.dirtyActive = false;
+    this.activeBox = null;
   }
 
   private onionSurface(index: number, before: boolean): CelSurface {
@@ -216,7 +262,6 @@ export class Renderer {
 
   private render(): void {
     const { ctx, editor } = this;
-    this.syncSurfaces();
     const dpr = window.devicePixelRatio || 1;
     const { zoom } = editor.viewport;
     const x = Math.round(editor.viewport.x);
@@ -254,10 +299,10 @@ export class Renderer {
     ctx.clip();
     if (!editor.reference?.above) this.drawReference(x, y, width, height);
     this.drawOnion(x, y, width, height);
-    this.composeStack();
+    const stack = this.currentStack();
     ctx.globalAlpha = 1;
     for (const [tx, ty] of tiles) {
-      ctx.drawImage(this.stack.canvas, tx, ty, width, height);
+      ctx.drawImage(stack.canvas, tx, ty, width, height);
       if (editor.overlayActive) ctx.drawImage(this.overlaySurface.canvas, tx, ty, width, height);
     }
     if (editor.reference?.above) this.drawReference(x, y, width, height);
@@ -293,12 +338,52 @@ export class Renderer {
   }
 
   /** Visible layers, bottom to top, with opacity and blend mode, at image size. */
+  /**
+   * The composite of the shown frame. While playing (with nothing being
+   * edited) each frame is composited once and then reused.
+   */
+  private currentStack(): CelSurface {
+    const { editor } = this;
+    const cacheable = editor.playing && !editor.floating && !editor.overlayActive && !editor.moveOffset;
+    const cached = cacheable ? this.playbackCache.get(editor.frameIndex) : undefined;
+    if (cached) return cached;
+    this.syncSurfaces();
+    this.composeStack();
+    if (!cacheable) return this.stack;
+    const copy = new CelSurface(editor.project.width, editor.project.height);
+    copy.context.drawImage(this.stack.canvas, 0, 0);
+    this.playbackCache.set(editor.frameIndex, copy);
+    return copy;
+  }
+
+  /** Draws the visible layers under the active one into `below` (normal compositing onto transparency). */
+  private composeBelow(activeIndex: number): void {
+    const { editor } = this;
+    const bctx = this.below.context;
+    bctx.save();
+    bctx.clearRect(0, 0, editor.project.width, editor.project.height);
+    for (const layer of editor.project.layers.slice(0, Math.max(0, activeIndex))) {
+      const surface = this.layers.get(layer.id);
+      if (!layer.visible || !surface) continue;
+      bctx.globalAlpha = layer.opacity;
+      bctx.globalCompositeOperation = COMPOSITE[layer.blendMode];
+      bctx.drawImage(surface.canvas, 0, 0);
+    }
+    bctx.restore();
+    this.belowValid = true;
+  }
+
   private composeStack(): void {
     const { editor } = this;
     const sctx = this.stack.context;
+    const layers = editor.project.layers;
+    const activeIndex = layers.findIndex((l) => l.id === editor.activeLayerId);
+    // Layers under the active one only change with structure, frame or undo: reuse their composite.
+    if (!this.belowValid) this.composeBelow(activeIndex);
     sctx.save();
     sctx.clearRect(0, 0, editor.project.width, editor.project.height);
-    for (const layer of editor.project.layers) {
+    sctx.drawImage(this.below.canvas, 0, 0);
+    for (const layer of layers.slice(Math.max(0, activeIndex))) {
       if (!layer.visible) continue;
       const surface = this.layers.get(layer.id);
       if (!surface) continue;

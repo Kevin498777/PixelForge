@@ -733,3 +733,237 @@ select {
   padding: 0 4px;
   color: var(--muted);
 }
+
+/* --- Small screens (phones, small tablets) ---------------------------------- */
+
+/* Buttons shown only on small screens: they open the side panel and fold the timeline. */
+.mobile-only {
+  display: none !important;
+}
+
+.drawer-backdrop {
+  display: none;
+}
+
+.update-bar {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 16px);
+  padding: 4px 4px 4px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+}
+
+/* Recent projects list. */
+.recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.recent-open {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.recent-open:hover {
+  background: var(--surface-2);
+}
+
+.recent-thumb {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: repeating-conic-gradient(#3a3a44 0% 25%, #2c2c34 0% 50%) 0 0 / 12px 12px;
+  border-radius: 4px;
+}
+
+.recent-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.recent-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The browser bars on phones change the height: use the dynamic viewport where available. */
+@supports (height: 100dvh) {
+  .app {
+    height: 100dvh;
+  }
+}
+
+/* No double-tap zoom on buttons, no long-press callout or text selection in the UI. */
+body {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media (max-width: 900px) {
+  .mobile-only {
+    display: inline-flex !important;
+  }
+
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'top'
+      'stage'
+      'tools'
+      'timeline';
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+
+  /* Tools: one scrolling row above the timeline, within thumb reach. */
+  .toolbar {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 4px 6px;
+    border-right: 0;
+    border-top: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+
+  .toolbar .icon-button {
+    flex: none;
+  }
+
+  /* Side panel: a drawer from the right, opened with the "Panel" button. */
+  .panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    width: min(320px, 88vw);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    transform: translateX(105%);
+    transition: transform 0.18s ease-out;
+    box-shadow: -8px 0 24px rgb(0 0 0 / 45%);
+  }
+
+  .app.panel-open .panel {
+    transform: none;
+  }
+
+  .app.panel-open .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    background: rgb(0 0 0 / 45%);
+  }
+
+  .timeline {
+    max-height: 32vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* The timeline controls become one row that scrolls sideways. */
+  .tl-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tl-group {
+    flex: none;
+  }
+
+  .app.timeline-closed .timeline {
+    display: none;
+  }
+
+  .topbar > * {
+    flex: none;
+  }
+
+  .topbar .project-title {
+    display: none;
+  }
+}
+
+/* Phones in landscape: little height, so the tools go back to a column on the left. */
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+  .app {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'top top'
+      'tools stage'
+      'timeline timeline';
+  }
+
+  .toolbar {
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-top: 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .timeline {
+    max-height: 45vh;
+  }
+}
+
+/* Touch screens: bigger sliders and checkboxes. */
+@media (pointer: coarse) {
+  input[type='range'] {
+    min-height: var(--touch);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: none;
+  }
+}

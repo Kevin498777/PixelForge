@@ -264,3 +264,44 @@ export function decodePng(bytes: Uint8Array): Cel {
 
 /** PngCodec that runs anywhere (browser, Node, workers). */
 export const purePngCodec: PngCodec = { encode: encodePng, decode: decodePng };
+
+/** Two independent 32-bit hashes of the pixels (64 bits together), to notice changed cels cheaply. */
+function pixelHash(data: Uint8ClampedArray): string {
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
+  if (data.byteOffset % 4 === 0) {
+    const words = new Uint32Array(data.buffer, data.byteOffset, data.length >> 2);
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i] ?? 0;
+      a = Math.imul(a ^ w, 0x01000193);
+      b = Math.imul(b + w, 0x85ebca6b) ^ (b >>> 13);
+    }
+  } else {
+    for (let i = 0; i < data.length; i++) {
+      const v = data[i] ?? 0;
+      a = Math.imul(a ^ v, 0x01000193);
+      b = Math.imul(b + v, 0x85ebca6b) ^ (b >>> 13);
+    }
+  }
+  return `${data.length}:${a >>> 0}:${b >>> 0}`;
+}
+
+/**
+ * A codec that remembers the PNG of each cel and encodes again only cels whose
+ * pixels changed. For repeated saves of the same project (autosave): after a
+ * stroke only the painted cel is compressed.
+ */
+export function createCachingPngCodec(base: PngCodec = purePngCodec): PngCodec {
+  const cache = new WeakMap<Cel, { hash: string; bytes: Uint8Array }>();
+  return {
+    encode(cel) {
+      const hash = `${cel.width}x${cel.height}:${pixelHash(cel.data)}`;
+      const hit = cache.get(cel);
+      if (hit?.hash === hash) return hit.bytes;
+      const bytes = base.encode(cel);
+      cache.set(cel, { hash, bytes });
+      return bytes;
+    },
+    decode: (bytes) => base.decode(bytes),
+  };
+}

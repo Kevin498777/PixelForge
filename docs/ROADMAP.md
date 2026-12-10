@@ -10,8 +10,8 @@ El detalle de cada fase está en `Prompts para Claude Code Editor de Pixel Art +
 | 3 | Selección y varita, simetría, dithering, pixel perfect, bloqueo de alfa, paletas, reemplazo de color, rampas | Hecha |
 | 3b | Herramientas extra (ver abajo) | Hecha |
 | 4 | Exportar e importar: PNG, spritesheet + JSON, GIF, secuencias | Hecha |
-| 5 | PWA, interfaz táctil, gestos, autoguardado, rendimiento | Siguiente |
-| 6 | Skill de Claude Code | Pendiente |
+| 5 | PWA, interfaz táctil, gestos, autoguardado, rendimiento | Hecha |
+| 6 | Skill de Claude Code | Siguiente |
 | 7 | APK de Android con Capacitor | Pendiente |
 | 8 | Pulido, pruebas end-to-end y documentación | Pendiente |
 

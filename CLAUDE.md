@@ -142,7 +142,14 @@ Una tarea está terminada solo si:
 - 2026-12-10 (Fase 4): exportar e importar viven en `/core` (`export.ts`, `gif.ts`, `import.ts`) para que la skill los use. El JSON del spritesheet sigue el formato "array" de Aseprite; los tags solo se incluyen si su rango completo se exportó, renumerados desde el primer frame exportado.
 - 2026-12-10 (Fase 4): al importar PNG se usa primero el decodificador puro (exacto); el del navegador solo para lo que este no cubre (PNG entrelazados). Importar como capa es un comando con deshacer; como proyecto nuevo o spritesheet pide descartar cambios, igual que Abrir. Los ajustes de exportación se guardan en `localStorage` (`pixelforge.export`).
 
-## 14. Mapa del código (actualizado en Fase 4)
+- 2026-12-10 (Fase 5): service worker propio sin dependencias (`app/sw/sw.js` + plugin en `app/vite.config.ts`), en lugar de vite-plugin-pwa; aprobado por Anne. Precarga todos los archivos del build; la versión es un hash de su contenido. La versión nueva espera hasta que la persona pulsa "Actualizar" (antes se escribe el autoguardado). Solo se registra en el build y sobre http/https (no en Capacitor). `base: './'` para que el build funcione en subcarpetas y en la Fase 7.
+- 2026-12-10 (Fase 5): íconos en pixel art dibujados por `app/scripts/make-icons.mjs` (pngjs); los PNG se guardan en el repo.
+- 2026-12-10 (Fase 5): autoguardado en IndexedDB (`pixelforge`/`recent`) como `.zip` pixproj, 3 s después del último cambio y al ocultar la página; hasta 10 recientes. La recuperación se ofrece solo si la copia más nueva tiene cambios sin guardar. Guarda también la carpeta de origen (`FileSystemDirectoryHandle`) para que "Guardar" vuelva a ella. `createCachingPngCodec` recomprime solo las celdas que cambiaron: la primera copia de 128x128x8x24 tarda ~0,9 s y las siguientes ~20 ms.
+- 2026-12-10 (Fase 5): gestos: toque de 2 dedos = deshacer, 3 = rehacer (menos de 300 ms y 12 px). El segundo dedo cancela el trazo del primero. La presión del lápiz óptico escala el pincel cuadrado de 1 px al tamaño elegido (opción, apagada por defecto).
+- 2026-12-10 (Fase 5): rendimiento: las herramientas avisan el área escrita (`editor.touchPixel`) y el renderizador sube solo ese rectángulo; las capas bajo la activa se componen una vez y se reutilizan; al reproducir, cada frame compuesto queda en caché. Benchmark: `npm run bench` (Node) y `app/bench.html` (navegador). Resultados en Chrome: trazo 0,2 ms por muestra, frame de 8 capas 1,1 ms.
+- 2026-12-10 (Fase 5): diseño para celular debajo de 900 px: herramientas en fila abajo, panel como cajón, línea de tiempo plegable; en horizontal con poca altura las herramientas vuelven a la izquierda. Contraste de textos medido: el más bajo es 5,25:1 (AA).
+
+## 14. Mapa del código (actualizado en Fase 5)
 
 Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`.
 
@@ -175,5 +182,8 @@ Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test
 - `app/src/platform/files.ts` (elegir y descargar archivos), `paletteStore.ts` y `brushStore.ts` (paletas y pinceles guardados en el navegador).
 - `app/src/export/video.ts` (grabar WebM) y `webmDuration.ts` (escribir la duración en el WebM).
 - `app/src/platform/storage.ts`: capa de guardado/apertura (web hoy, Android en la Fase 7).
+- `app/src/platform/autosave.ts` (autoguardado, recuperación y recientes en IndexedDB), `pwa.ts` (registro del service worker y aviso de actualización). `app/src/ui/recentDialog.ts`: diálogo Recientes y pregunta de recuperación.
+- `app/sw/sw.js` (service worker; el build le pone la lista de archivos), `app/vite.config.ts` (lo genera), `app/public/` (manifest e íconos), `app/scripts/make-icons.mjs`.
+- `bench/`: proyecto de benchmark y medición de `/core` (`npm run bench`); `app/bench.html` + `app/src/bench.ts`: benchmark en el navegador (solo en desarrollo).
 - `skill/`: reservada para la Fase 6.
 - Formato completo en `docs/FORMATO.md`.

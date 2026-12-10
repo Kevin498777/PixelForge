@@ -19,6 +19,14 @@ export default tseslint.config(
     files: ['app/**/*.ts'],
     languageOptions: { globals: globals.browser },
   },
+  {
+    files: ['app/vite.config.ts', 'app/scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['app/sw/**/*.js'],
+    languageOptions: { globals: { ...globals.serviceworker, __PIXELFORGE_PRECACHE__: 'readonly' } },
+  },
   // Keep /core free of Node imports outside its adapter, so it also runs in the browser.
   {
     files: ['core/src/**/*.ts'],

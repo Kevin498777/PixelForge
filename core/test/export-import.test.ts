@@ -198,3 +198,25 @@ describe('importar', () => {
     expect(p.layers.map((l) => l.id)).not.toContain(layerId);
   });
 });
+
+describe('códec PNG con caché', () => {
+  it('codifica de nuevo solo las celdas que cambiaron', async () => {
+    const { createCachingPngCodec, encodePng: encode } = await import('../src');
+    let calls = 0;
+    const codec = createCachingPngCodec({
+      encode: (cel) => {
+        calls++;
+        return encode(cel);
+      },
+      decode: decodePng,
+    });
+    const cel = createCel(4, 4);
+    const first = codec.encode(cel);
+    expect(codec.encode(cel)).toBe(first);
+    expect(calls).toBe(1);
+    writePacked(cel, 5, RED);
+    const second = codec.encode(cel);
+    expect(calls).toBe(2);
+    expect(readPacked(decodePng(second), 5)).toBe(RED);
+  });
+});

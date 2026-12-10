@@ -43,7 +43,10 @@ export function paintColor(editor: Editor, pointer: ToolPointer): PackedColor {
 
 /** Brush stamping for pencil, eraser and line: the custom brush if one is chosen, else the square of `size`. */
 export function brushPlot(editor: Editor, plot: Plot): Plot {
-  return editor.customBrush ? withCustomBrush(editor.customBrush, plot) : withBrush(editor.options.size, plot);
+  if (editor.customBrush) return withCustomBrush(editor.customBrush, plot);
+  if (!editor.options.pressure) return withBrush(editor.options.size, plot);
+  const max = editor.options.size;
+  return (x, y) => withBrush(Math.max(1, Math.round(max * editor.pointerPressure)), plot)(x, y);
 }
 
 /** Where painting lands: the stroke's recorder, limited to the selection when there is one. */
@@ -53,7 +56,9 @@ export function recorderTarget(editor: Editor, recorder: PixelRecorder): PaintTa
     height: recorder.cel.height,
     original: (index) => recorder.original(index),
     write: (index, color) => {
-      if (editor.inSelection(index)) recorder.setIndex(index, color);
+      if (!editor.inSelection(index)) return;
+      recorder.setIndex(index, color);
+      editor.touchPixel(index);
     },
   };
 }

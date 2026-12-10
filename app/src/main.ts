@@ -1,7 +1,15 @@
-import { createProject, PRESET_PALETTES, ProjectValidationError, type NewProjectOptions } from '@pixelforge/core';
+import {
+  createProject,
+  PRESET_PALETTES,
+  ProjectValidationError,
+  type NewProjectOptions,
+  type Project,
+} from '@pixelforge/core';
 import { Editor } from './editor';
 import { attachCanvasInput } from './input/canvasInput';
 import { attachShortcuts } from './input/shortcuts';
+import { Autosave, findRecovery, loadRecent, markRecentSaved } from './platform/autosave';
+import { registerServiceWorker } from './platform/pwa';
 import { createStorage, type SaveTarget } from './platform/storage';
 import { Player } from './playback/player';
 import { Renderer } from './render/renderer';
@@ -21,6 +29,8 @@ import { createTextDialog } from './ui/textDialog';
 import { createVideoDialog } from './ui/videoDialog';
 import { createExportDialog } from './ui/exportDialog';
 import { createImportDialog } from './ui/importDialog';
+import { el } from './ui/dom';
+import { askRecovery, createRecentDialog } from './ui/recentDialog';
 import { mountViewPanel } from './ui/viewPanel';
 import { fitViewport, stepZoom, zoomAt } from './viewport';
 
@@ -68,24 +78,45 @@ function showError(action: string, error: unknown): void {
 }
 
 const confirmDiscard = (): boolean => !editor.dirty || confirm('Hay cambios sin guardar. ¿Descartarlos?');
+const autosave = new Autosave(editor);
+
+/** Shows a project that was created, opened, imported or recovered. */
+function showProject(project: Project, target: SaveTarget | null, recentId?: string): void {
+  editor.setProject(project);
+  saveTarget = target;
+  fit();
+  void autosave.track(target, recentId);
+}
+
+async function openRecent(id: string, recovered = false): Promise<void> {
+  try {
+    const found = await loadRecent(id);
+    if (!found) {
+      editor.notify('Esa copia ya no está');
+      return;
+    }
+    const { project, record } = found;
+    showProject(project, record.dir ? { kind: 'folder', dir: record.dir } : null, id);
+    if (record.unsaved) editor.markUnsaved();
+    editor.notify(recovered ? 'Trabajo recuperado' : `Abierto desde recientes: ${project.name}`);
+  } catch (error) {
+    showError('abrir la copia reciente', error);
+  }
+}
 
 const actions = {
   async newProject() {
     if (!confirmDiscard()) return;
     const values = await newProjectDialog.ask();
     if (!values) return;
-    editor.setProject(newProject(values));
-    saveTarget = null;
-    fit();
+    showProject(newProject(values), null);
   },
   async open() {
     if (!confirmDiscard()) return;
     try {
       const result = await storage.open();
       if (!result) return;
-      editor.setProject(result.project);
-      saveTarget = result.target;
-      fit();
+      showProject(result.project, result.target);
     } catch (error) {
       showError('abrir el proyecto', error);
     }
@@ -96,14 +127,21 @@ const actions = {
       if (!result) return;
       saveTarget = result.target;
       editor.markSaved();
+      autosave.saved(result.target);
       editor.notify(storage.mode === 'folder' ? 'Proyecto guardado' : 'Proyecto descargado como .zip');
     } catch (error) {
       showError('guardar el proyecto', error);
     }
   },
+  async recent() {
+    await recentDialog.open();
+  },
   zoom,
   fit,
 };
+const recentDialog = createRecentDialog((id) => {
+  if (confirmDiscard()) void openRecent(id);
+});
 
 const player = new Player(editor);
 const stepFrame = (direction: 1 | -1): void => {
@@ -117,19 +155,12 @@ const imageDialog = createImageDialog(editor);
 const transformDialog = createTransformDialog(editor);
 const videoDialog = createVideoDialog(editor);
 const exportDialog = createExportDialog(editor, videoDialog.open);
-const importDialog = createImportDialog(
-  editor,
-  (project) => {
-    editor.setProject(project);
-    saveTarget = null;
-    fit();
-  },
-  confirmDiscard,
-);
+const importDialog = createImportDialog(editor, (project) => showProject(project, null), confirmDiscard);
 mountTopBar(query('#topbar'), editor, {
   newProject: () => void actions.newProject(),
   open: () => void actions.open(),
   save: () => void actions.save(),
+  recent: () => void actions.recent(),
   zoom,
   fit,
   image: imageDialog.open,
@@ -186,11 +217,63 @@ attachCanvasInput(canvas, editor, {
   beforeDraw: () => player.stop(),
 });
 
+/** Set while switching to a new app version: the autosave already holds the work. */
+let updating = false;
 window.addEventListener('beforeunload', (event) => {
-  if (editor.dirty) event.preventDefault();
+  if (editor.dirty && !updating) event.preventDefault();
 });
 
+registerServiceWorker(
+  async () => {
+    await autosave.flush();
+    updating = true;
+  },
+  (apply) => {
+    const button = el('button', { type: 'button', class: 'text-button primary' }, 'Actualizar');
+    const later = el('button', { type: 'button', class: 'text-button', 'aria-label': 'Ahora no' }, 'Ahora no');
+    const bar = el(
+      'div',
+      { class: 'update-bar', role: 'status' },
+      'Hay una versión nueva de PixelForge.',
+      later,
+      button,
+    );
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      apply();
+    });
+    later.addEventListener('click', () => bar.remove());
+    query('.stage').append(bar);
+  },
+);
+
 fit();
+
+// When the canvas area changes size (rotating the phone, folding the timeline, opening
+// panels), keep the image where it was relative to the center instead of drifting off screen.
+let lastSize = { width: canvas.clientWidth, height: canvas.clientHeight };
+new ResizeObserver(() => {
+  const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+  const view = editor.viewport;
+  editor.setViewport({
+    ...view,
+    x: view.x + (size.width - lastSize.width) / 2,
+    y: view.y + (size.height - lastSize.height) / 2,
+  });
+  lastSize = size;
+}).observe(canvas);
+
+// After an unexpected close, offer the copy that had unsaved changes.
+void (async () => {
+  try {
+    const item = await findRecovery();
+    if (!item) return;
+    if (await askRecovery(item)) await openRecent(item.id, true);
+    else await markRecentSaved(item.id);
+  } catch {
+    // IndexedDB unavailable (e.g. some private modes): nothing to recover.
+  }
+})();
 
 // Development only: lets the end-to-end check read editor state. Not included in the build.
 if (import.meta.env.DEV) Object.assign(window, { pixelforge: editor });

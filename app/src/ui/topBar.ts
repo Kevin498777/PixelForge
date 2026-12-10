@@ -6,6 +6,7 @@ export interface TopBarActions {
   newProject: () => void;
   open: () => void;
   save: () => void;
+  recent: () => void;
   zoom: (direction: 1 | -1) => void;
   fit: () => void;
   image: () => void;
@@ -16,8 +17,9 @@ export interface TopBarActions {
 
 /** File actions, undo/redo, zoom and grid toggle, plus the project title. */
 export function mountTopBar(container: HTMLElement, editor: Editor, actions: TopBarActions): void {
-  const textButton = (label: string, shortcut: string, onClick: () => void): HTMLButtonElement => {
-    const button = el('button', { type: 'button', class: 'text-button', title: `${label} (${shortcut})` }, label);
+  const textButton = (label: string, shortcut: string | null, onClick: () => void): HTMLButtonElement => {
+    const title = shortcut ? `${label} (${shortcut})` : label;
+    const button = el('button', { type: 'button', class: 'text-button', title }, label);
     button.addEventListener('click', onClick);
     return button;
   };
@@ -31,10 +33,40 @@ export function mountTopBar(container: HTMLElement, editor: Editor, actions: Top
   });
   const title = el('span', { class: 'project-title' });
 
+  // Small screens: the side panel is a drawer and the timeline can be folded.
+  const app = container.closest('.app');
+  const setPanel = (open: boolean): void => {
+    app?.classList.toggle('panel-open', open);
+    panelButton.setAttribute('aria-expanded', String(open));
+    if (open) document.querySelector<HTMLElement>('.panel')?.focus();
+  };
+  const panelButton = iconButton('Panel: color, paleta, capas y opciones', null, ICONS['panel'] ?? '', () =>
+    setPanel(!app?.classList.contains('panel-open')),
+  );
+  const timelineButton = iconButton('Mostrar u ocultar la línea de tiempo', null, ICONS['timeline'] ?? '', () => {
+    const closed = !!app?.classList.toggle('timeline-closed');
+    timelineButton.setAttribute('aria-expanded', String(!closed));
+  });
+  for (const button of [panelButton, timelineButton]) {
+    button.classList.add('mobile-only');
+    button.setAttribute('aria-expanded', button === panelButton ? 'false' : 'true');
+  }
+  panelButton.setAttribute('aria-controls', 'side-panel');
+  timelineButton.setAttribute('aria-controls', 'timeline');
+  document.querySelector('.drawer-backdrop')?.addEventListener('click', () => setPanel(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && app?.classList.contains('panel-open') && !document.querySelector('dialog[open]')) {
+      setPanel(false);
+    }
+  });
+
   container.append(
+    panelButton,
+    timelineButton,
     textButton('Nuevo', 'Ctrl+N', actions.newProject),
     textButton('Abrir', 'Ctrl+O', actions.open),
     textButton('Guardar', 'Ctrl+S', actions.save),
+    textButton('Recientes', null, actions.recent),
     iconButton('Imagen: tamaño del lienzo, escalar y contorno', null, ICONS['canvasSize'] ?? '', actions.image),
     iconButton('Importar PNG, spritesheet, GIF o proyecto .zip', 'Ctrl+I', ICONS['import'] ?? '', actions.importFile),
     iconButton('Exportar PNG, spritesheet, GIF o secuencia', 'Ctrl+E', ICONS['export'] ?? '', actions.exportImage),

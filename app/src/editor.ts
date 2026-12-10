@@ -53,6 +53,8 @@ export interface ToolOptions {
   contiguous: boolean;
   /** Pencil at size 1: removes L-shaped corners. */
   pixelPerfect: boolean;
+  /** Stylus pressure scales the square brush from 1 px up to `size`. */
+  pressure: boolean;
   dither: DitherPattern;
   /** 0-1, for Bayer patterns. */
   ditherDensity: number;
@@ -140,6 +142,7 @@ export class Editor {
     tolerance: 0,
     contiguous: true,
     pixelPerfect: false,
+    pressure: false,
     dither: 'none',
     ditherDensity: 0.5,
     alphaLock: false,
@@ -148,6 +151,10 @@ export class Editor {
     lassoMode: 'free',
     textScale: 1,
   };
+  /** Bounding box [x0, y0, x1, y1] (inclusive) of active-cel pixels written since the last 'pixels' event was handled. */
+  private dirtyBox: [number, number, number, number] | null = null;
+  /** Pressure of the pointer that is painting, 0-1 (1 for mouse and touch). Set by the canvas input. */
+  pointerPressure = 1;
   /** Custom brush for pencil, eraser and line; null = the square brush of `options.size`. */
   customBrush: CustomBrush | null = null;
   /** Tile mode: the canvas is shown 3x3 and painting wraps around the edges. */
@@ -169,7 +176,8 @@ export class Editor {
   /** Last message for the status bar. */
   statusMessage = '';
 
-  private savedMarker: Command | null = null;
+  /** History position of the last save; a fresh object means "never saved" (no position matches it). */
+  private savedMarker: unknown = null;
   private readonly listeners = new Set<(kind: ChangeKind) => void>();
 
   constructor(project: Project) {
@@ -329,6 +337,34 @@ export class Editor {
 
   markSaved(): void {
     this.savedMarker = this.history.current;
+    this.emit('history');
+  }
+
+  /** A tool wrote this pixel of the active cel: the renderer uploads only the changed area. */
+  touchPixel(index: number): void {
+    const width = this.project.width;
+    const x = index % width;
+    const y = (index - x) / width;
+    const box = this.dirtyBox;
+    if (!box) this.dirtyBox = [x, y, x, y];
+    else {
+      if (x < box[0]) box[0] = x;
+      if (y < box[1]) box[1] = y;
+      if (x > box[2]) box[2] = x;
+      if (y > box[3]) box[3] = y;
+    }
+  }
+
+  /** The area written since the last call, or null if pixels changed some other way (then all may have changed). */
+  takeDirtyBox(): [number, number, number, number] | null {
+    const box = this.dirtyBox;
+    this.dirtyBox = null;
+    return box;
+  }
+
+  /** Marks the project as having changes not saved to a file (e.g. recovered from the autosave). */
+  markUnsaved(): void {
+    this.savedMarker = {};
     this.emit('history');
   }
 

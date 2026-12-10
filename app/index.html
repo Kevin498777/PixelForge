@@ -2,8 +2,15 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#16181d" />
+    <meta name="description" content="Editor de pixel art y animación, también sin conexión." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>PixelForge</title>
   </head>
   <body>
@@ -14,7 +21,8 @@
         <canvas id="canvas" aria-label="Lienzo"></canvas>
         <div id="status" class="status" aria-live="polite"></div>
       </main>
-      <aside class="panel">
+      <div class="drawer-backdrop"></div>
+      <aside id="side-panel" class="panel" tabindex="-1" aria-label="Panel lateral">
         <section id="color-panel" aria-label="Color"></section>
         <section id="palette-panel" aria-label="Paleta"></section>
         <section id="tool-options" aria-label="Opciones de la herramienta"></section>

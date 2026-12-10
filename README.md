@@ -48,6 +48,9 @@ Estado: **Fase 1** (editor base: un frame y una capa).
 - Paleta: el proyecto guarda su paleta (los proyectos nuevos empiezan con PICO-8). Carga PICO-8, Sweetie 16, Endesga 32, ARNE 16 o tus paletas guardadas en el navegador; agrega el color primario, quita, reordena arrastrando, extrae los colores de la imagen, importa y exporta `.gpl` y `.hex`. Reemplazar cambia el color elegido por el primario en la paleta y, si quieres, en todo el dibujo (o solo en la capa activa), en un solo paso de deshacer.
 - Rampa: tonos más oscuros y más claros del color primario (1 a 4 por lado, con variación de matiz opcional). Clic en un tono para usarlo; "Agregar a la paleta" los suma.
 - Guardar y abrir: en Chrome y Edge se elige una carpeta pixproj del disco. En otros navegadores se descarga y se importa un `.zip`.
+- Autoguardado: unos segundos después de cada cambio se guarda una copia del proyecto en el navegador (IndexedDB). Si la página se cierra con cambios sin guardar, al volver ofrece recuperarlos. "Recientes" lista los últimos 10 proyectos abiertos o editados. Es una copia aparte: nunca reemplaza tus archivos.
+- Instalar como app: en Chrome, Edge o Android, "Instalar PixelForge" desde el menú del navegador (en iPhone, "Agregar a inicio" en Safari). Funciona sin conexión una vez abierta. Cuando hay una versión nueva aparece "Actualizar".
+- Celular y tableta: debajo de 900 px de ancho las herramientas pasan a una barra abajo, el panel lateral se abre con su botón (arriba a la izquierda) y la línea de tiempo se puede ocultar. Un dedo dibuja; dos dedos hacen zoom y mueven; un toque rápido con dos dedos deshace y con tres rehace. Con lápiz óptico, la opción "Presión del lápiz óptico" cambia el tamaño del pincel según la presión.
 
 ## Requisitos
 
@@ -61,7 +64,11 @@ npm run dev      # app web en modo desarrollo
 npm test         # pruebas (Vitest)
 npm run lint     # ESLint + Prettier
 npm run build    # comprueba tipos y compila la app
+npm run bench    # benchmark de /core (proyecto de 128x128, 8 capas, 24 frames)
+npm run icons -w app   # vuelve a dibujar los íconos de la app (solo si cambia el dibujo)
 ```
+
+El benchmark en el navegador está en `/bench.html` con `npm run dev`: mide pintar, reproducir y autoguardar con el renderizador real.
 
 ## Estructura
 

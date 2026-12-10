@@ -23,9 +23,30 @@ export interface CanvasInputOptions {
   beforeDraw: () => void;
 }
 
+/** A touch gesture counts as a tap if every finger lifts within this time and moves less than TAP_SLOP. */
+const TAP_MS = 300;
+const TAP_SLOP = 12;
+
 export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, options: CanvasInputOptions): void {
   const pointers = new Map<number, { x: number; y: number }>();
   let mode: Mode = { kind: 'idle' };
+  /**
+   * Current touch gesture, to tell a two- or three-finger tap (undo, redo)
+   * from a pinch. Starts with the first finger and ends when all are up.
+   */
+  let touch: {
+    start: number;
+    fingers: number;
+    moved: boolean;
+    origins: Map<number, { x: number; y: number }>;
+    viewport: typeof editor.viewport;
+  } | null = null;
+  const touchCount = (): number => (touch ? [...touch.origins.keys()].filter((id) => pointers.has(id)).length : 0);
+
+  /** Pen pressure for the brush; mouse and touch report a fixed value, so they count as full. */
+  const readPressure = (event: PointerEvent): void => {
+    editor.pointerPressure = event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : 1;
+  };
 
   const local = (event: PointerEvent | WheelEvent): { x: number; y: number } => {
     const rect = canvas.getBoundingClientRect();
@@ -71,9 +92,17 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     pointers.set(event.pointerId, p);
     canvas.setPointerCapture(event.pointerId);
 
-    if (pointers.size === 2 && event.pointerType === 'touch') {
-      startPinch();
-      return;
+    if (event.pointerType === 'touch') {
+      if (!touch || touchCount() === 0) {
+        touch = { start: performance.now(), fingers: 0, moved: false, origins: new Map(), viewport: editor.viewport };
+      }
+      touch.origins.set(event.pointerId, p);
+      touch.fingers = Math.max(touch.fingers, touchCount());
+      if (pointers.size >= 2) {
+        // A second finger turns a stroke into pinch/pan (the stroke is undone); a third keeps pinching.
+        if (mode.kind !== 'pinch') startPinch();
+        return;
+      }
     }
     if (mode.kind !== 'idle') return;
 
@@ -85,6 +114,7 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     if (event.button !== 0 && event.button !== 2) return;
     const slot: ColorSlot = event.button === 2 ? 'secondary' : 'primary';
     options.beforeDraw();
+    readPressure(event);
     const tool = getTool(editor.tool);
     mode = { kind: 'drawing', pointerId: event.pointerId, tool, slot };
     tool.begin(editor, toolPointer(event, slot));
@@ -95,11 +125,16 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     options.onHover(screenToPixel(editor.viewport, p.x, p.y));
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, p);
+    const origin = touch?.origins.get(event.pointerId);
+    if (touch && origin && Math.hypot(p.x - origin.x, p.y - origin.y) > TAP_SLOP) touch.moved = true;
 
     if (mode.kind === 'drawing' && mode.pointerId === event.pointerId) {
       // Coalesced events keep fast strokes smooth on high-rate mice and pens.
       const events = event.getCoalescedEvents?.() ?? [event];
-      for (const e of events.length > 0 ? events : [event]) mode.tool.move(editor, toolPointer(e, mode.slot));
+      for (const e of events.length > 0 ? events : [event]) {
+        readPressure(e);
+        mode.tool.move(editor, toolPointer(e, mode.slot));
+      }
     } else if (mode.kind === 'panning' && mode.pointerId === event.pointerId) {
       const view = editor.viewport;
       editor.setViewport({ ...view, x: view.x + p.x - mode.lastX, y: view.y + p.y - mode.lastY });
@@ -131,6 +166,17 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     } else if (mode.kind === 'pinch' && pointers.size === 0) {
       mode = { kind: 'idle' };
     }
+    if (touch && touchCount() === 0) {
+      const gesture = touch;
+      touch = null;
+      const quick = performance.now() - gesture.start < TAP_MS;
+      if (!cancelled && quick && !gesture.moved && gesture.fingers >= 2) {
+        // Two-finger tap undoes, three-finger tap redoes. The tiny zoom of the tap is undone too.
+        editor.setViewport(gesture.viewport);
+        if (gesture.fingers === 2) editor.undo();
+        else if (gesture.fingers === 3) editor.redo();
+      }
+    }
   };
   canvas.addEventListener('pointerup', (event) => finish(event, false));
   canvas.addEventListener('pointercancel', (event) => finish(event, true));
@@ -147,6 +193,10 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     { passive: false },
   );
 
-  // Right click paints with the secondary color, so no context menu on the canvas.
+  // Right click paints with the secondary color, and a long press must not open the
+  // browser menu or start a text selection on the canvas.
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  canvas.addEventListener('selectstart', (event) => event.preventDefault());
+  // Safari's own pinch gestures (gesturestart is not in the standard DOM types).
+  canvas.addEventListener('gesturestart', (event) => event.preventDefault());
 }
