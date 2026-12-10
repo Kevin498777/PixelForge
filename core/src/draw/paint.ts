@@ -29,6 +29,8 @@ export interface PaintOptions {
   alphaLock: boolean;
   /** Paint (color and alpha) only where there already is a non-transparent pixel. */
   onlyExisting: boolean;
+  /** Tile mode: points past an edge come in from the opposite edge, for seamless textures. */
+  wrap?: boolean;
 }
 
 export const DEFAULT_PAINT_OPTIONS: PaintOptions = {
@@ -117,6 +119,10 @@ export interface PaintTarget {
  */
 export function createPainter(target: PaintTarget, color: PackedColor, options: PaintOptions): Plot {
   const paintPixel: Plot = (x, y) => {
+    if (options.wrap) {
+      x = mod(x, target.width);
+      y = mod(y, target.height);
+    }
     if (x < 0 || y < 0 || x >= target.width || y >= target.height) return;
     if (!ditherAllows(options.dither, options.ditherDensity, x, y)) return;
     const index = y * target.width + x;

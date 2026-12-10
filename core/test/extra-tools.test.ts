@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   blendOver,
+  brushFromPixels,
+  createPainter,
+  DEFAULT_PAINT_OPTIONS,
+  FONT_CHARACTERS,
+  FONT_HEIGHT,
+  renderText,
+  stampCustomBrush,
   createCel,
   createProject,
   FORMAT_VERSION,
@@ -287,5 +294,73 @@ describe('tamaño del lienzo y de la imagen', () => {
     expect(Array.from(p.frames[0]!.cels['l1']!.data)).toEqual(before);
     expect(() => scaleImage(createProject({ name: 'x', width: 3, height: 3 }), -2)).toThrow(/múltiplos/);
     expect(() => scaleImage(createProject({ name: 'x', width: 300, height: 3 }), 2)).toThrow(RangeError);
+  });
+});
+
+describe('fuente pixel', () => {
+  const count = (b: { mask: Uint8Array }) => b.mask.reduce((n, v) => n + v, 0);
+
+  it('mide el texto con espacio de 1 px entre letras', () => {
+    const t = renderText('HI');
+    expect(t.width).toBe(5 + 1 + 3);
+    expect(t.height).toBe(FONT_HEIGHT);
+    // H: 7 rows with 2 pixels + the bar of 3 = 17; I: 3 + 5 + 3 = 11.
+    expect(count(t)).toBe(17 + 11);
+  });
+
+  it('tiene acentos, ñ, ü y signos de apertura distintos de la letra base', () => {
+    for (const [accented, base] of [
+      ['á', 'a'],
+      ['í', 'i'],
+      ['ñ', 'n'],
+      ['ü', 'u'],
+      ['Á', 'A'],
+      ['Ñ', 'N'],
+    ]) {
+      expect(FONT_CHARACTERS).toContain(accented);
+      expect(Array.from(renderText(accented!).mask)).not.toEqual(Array.from(renderText(base!).mask));
+    }
+    expect(FONT_CHARACTERS).toEqual(expect.arrayContaining(['¿', '¡', 'Ü']));
+  });
+
+  it('escala por enteros, varias líneas y caracteres desconocidos como ?', () => {
+    const one = renderText('a');
+    const two = renderText('a', 2);
+    expect([two.width, two.height]).toEqual([one.width * 2, one.height * 2]);
+    expect(count(two)).toBe(count(one) * 4);
+    expect(renderText('a\nb').height).toBe(FONT_HEIGHT * 2 + 1);
+    expect(Array.from(renderText('€').mask)).toEqual(Array.from(renderText('?').mask));
+  });
+});
+
+describe('pinceles personalizados y mosaico', () => {
+  it('crea el pincel recortado a los píxeles seleccionados y lo estampa centrado', () => {
+    const cel = createCel(4, 4);
+    writePacked(cel, 1 * 4 + 1, A);
+    writePacked(cel, 2 * 4 + 2, A);
+    const brush = brushFromPixels(cel.data, 4, 4, new Uint8Array(16).fill(1))!;
+    expect([brush.width, brush.height, Array.from(brush.mask)]).toEqual([2, 2, [1, 0, 0, 1]]);
+    const points: [number, number][] = [];
+    stampCustomBrush(10, 10, brush, (x, y) => points.push([x, y]));
+    expect(points).toEqual([
+      [10, 10],
+      [11, 11],
+    ]);
+    expect(brushFromPixels(cel.data, 4, 4, new Uint8Array(16))).toBeNull();
+  });
+
+  it('con wrap, lo que sale por un borde entra por el opuesto', () => {
+    const cel = createCel(4, 4);
+    const target = {
+      width: 4,
+      height: 4,
+      original: (i: number) => readPacked(cel, i),
+      write: (i: number, c: number) => writePacked(cel, i, c),
+    };
+    const paint = createPainter(target, A, { ...DEFAULT_PAINT_OPTIONS, wrap: true });
+    paint(-1, 0);
+    paint(4, 5);
+    expect(readPacked(cel, 3)).toBe(A);
+    expect(readPacked(cel, 1 * 4 + 0)).toBe(A);
   });
 });

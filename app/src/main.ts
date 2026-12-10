@@ -17,6 +17,9 @@ import { mountToolOptions } from './ui/toolOptions';
 import { mountTopBar } from './ui/topBar';
 import { createImageDialog } from './ui/imageDialog';
 import { createTransformDialog } from './ui/transformDialog';
+import { createTextDialog } from './ui/textDialog';
+import { createVideoDialog } from './ui/videoDialog';
+import { mountViewPanel } from './ui/viewPanel';
 import { fitViewport, stepZoom, zoomAt } from './viewport';
 
 function query<T extends HTMLElement>(selector: string): T {
@@ -39,6 +42,12 @@ let saveTarget: SaveTarget | null = null;
 
 const fit = (): void => {
   const { width, height } = editor.project;
+  if (editor.tileMode) {
+    // Fit the 3x3 tiles, with the real canvas in the middle.
+    const view = fitViewport(width * 3, height * 3, canvas.clientWidth, canvas.clientHeight);
+    editor.setViewport({ ...view, x: view.x + width * view.zoom, y: view.y + height * view.zoom });
+    return;
+  }
   editor.setViewport(fitViewport(width, height, canvas.clientWidth, canvas.clientHeight));
 };
 const zoom = (direction: 1 | -1): void => {
@@ -104,6 +113,7 @@ const stepFrame = (direction: 1 | -1): void => {
 new Renderer(canvas, editor);
 const imageDialog = createImageDialog(editor);
 const transformDialog = createTransformDialog(editor);
+const videoDialog = createVideoDialog(editor);
 mountTopBar(query('#topbar'), editor, {
   newProject: () => void actions.newProject(),
   open: () => void actions.open(),
@@ -111,12 +121,16 @@ mountTopBar(query('#topbar'), editor, {
   zoom,
   fit,
   image: imageDialog.open,
+  video: videoDialog.open,
 });
 mountToolbar(query('#toolbar'), editor);
 mountColorPanel(query('#color-panel'), editor);
 mountPalettePanel(query('#palette-panel'), editor);
 mountToolOptions(query('#tool-options'), editor, transformDialog.open);
 mountLayersPanel(query('#layers-panel'), editor);
+mountViewPanel(query('#view-panel'), editor, fit);
+const textDialog = createTextDialog(editor);
+editor.requestText = textDialog.open;
 const preview = mountPreviewWindow(query('.stage'), editor);
 mountTimeline(query('#timeline'), editor, player, preview.toggle);
 

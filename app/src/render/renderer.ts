@@ -229,26 +229,43 @@ export class Renderer {
     ctx.fillStyle = BACKGROUND;
     ctx.fillRect(0, 0, this.canvas.width / dpr, this.canvas.height / dpr);
 
+    // Tile mode repeats the image 3x3 around the real one (in the middle).
+    const tiles: [number, number][] = editor.tileMode
+      ? [-1, 0, 1].flatMap((ty) => [-1, 0, 1].map((tx): [number, number] => [x + tx * width, y + ty * height]))
+      : [[x, y]];
+    const area = editor.tileMode
+      ? { x: x - width, y: y - height, w: width * 3, h: height * 3 }
+      : { x, y, w: width, h: height };
+
     // Checkerboard anchored to the image so it does not slide while panning.
     const pattern = this.checkerPattern();
     if (pattern) {
       ctx.save();
       ctx.translate(x, y);
       ctx.fillStyle = pattern;
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(area.x - x, area.y - y, area.w, area.h);
       ctx.restore();
     }
 
     ctx.imageSmoothingEnabled = false;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x, y, width, height);
+    ctx.rect(area.x, area.y, area.w, area.h);
     ctx.clip();
+    if (!editor.reference?.above) this.drawReference(x, y, width, height);
     this.drawOnion(x, y, width, height);
     this.composeStack();
     ctx.globalAlpha = 1;
-    ctx.drawImage(this.stack.canvas, x, y, width, height);
-    if (editor.overlayActive) ctx.drawImage(this.overlaySurface.canvas, x, y, width, height);
+    for (const [tx, ty] of tiles) {
+      ctx.drawImage(this.stack.canvas, tx, ty, width, height);
+      if (editor.overlayActive) ctx.drawImage(this.overlaySurface.canvas, tx, ty, width, height);
+    }
+    if (editor.reference?.above) this.drawReference(x, y, width, height);
+    if (editor.tileMode) {
+      // A light veil on the copies so the real canvas stands out.
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      for (const [tx, ty] of tiles) if (tx !== x || ty !== y) ctx.fillRect(tx, ty, width, height);
+    }
     ctx.restore();
 
     if (editor.showGrid && zoom >= GRID_MIN_ZOOM) this.drawGrid(x, y, width, height, zoom);
@@ -258,6 +275,21 @@ export class Renderer {
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
     ctx.lineWidth = 1;
     ctx.strokeRect(x - 0.5, y - 0.5, width + 1, height + 1);
+  }
+
+  /** Reference image fitted inside the canvas (keeping its proportions), with its opacity. */
+  private drawReference(x: number, y: number, width: number, height: number): void {
+    const ref = this.editor.reference;
+    if (!ref?.visible) return;
+    const { ctx } = this;
+    const scale = Math.min(width / ref.image.width, height / ref.image.height);
+    const w = ref.image.width * scale;
+    const h = ref.image.height * scale;
+    ctx.save();
+    ctx.globalAlpha = ref.opacity;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(ref.image, x + (width - w) / 2, y + (height - h) / 2, w, h);
+    ctx.restore();
   }
 
   /** Visible layers, bottom to top, with opacity and blend mode, at image size. */

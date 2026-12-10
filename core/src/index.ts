@@ -28,3 +28,4 @@ export * from './draw/shade';
 export * from './draw/outline';
 export * from './transform';
 export * from './ops/canvas';
+export * from './font';

@@ -3,6 +3,7 @@ import { createPencil } from './pencil';
 import { createGradientTool } from './gradient';
 import { createLassoTool, createMagicWandTool, createRectSelectTool } from './selection';
 import { createShadeTool } from './shade';
+import { createTextTool } from './text';
 import { createShapeTool } from './shapes';
 import { createEyedropperTool, createFillTool, createMoveTool } from './simple';
 import type { Tool } from './tool';
@@ -18,6 +19,7 @@ export const TOOLS: readonly Tool[] = [
   createShapeTool('ellipse'),
   createGradientTool(),
   createShadeTool(),
+  createTextTool(),
   createMoveTool(),
   createRectSelectTool(),
   createLassoTool(),

@@ -31,6 +31,10 @@ export function createShadeTool(): Tool {
       const done = new Set<number>();
       recorder = stroke;
       const paint: Plot = (x, y) => {
+        if (editor.tileMode) {
+          x = ((x % cel.width) + cel.width) % cel.width;
+          y = ((y % cel.height) + cel.height) % cel.height;
+        }
         if (x < 0 || y < 0 || x >= cel.width || y >= cel.height) return;
         const index = y * cel.width + x;
         if (done.has(index)) return;

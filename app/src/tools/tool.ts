@@ -1,4 +1,13 @@
-import { readPacked, writePacked, type PackedColor, type PaintTarget, type PixelRecorder } from '@pixelforge/core';
+import {
+  readPacked,
+  withBrush,
+  withCustomBrush,
+  writePacked,
+  type PackedColor,
+  type PaintTarget,
+  type PixelRecorder,
+  type Plot,
+} from '@pixelforge/core';
 import type { ColorSlot, Editor, ToolId } from '../editor';
 
 /** A pointer position already converted to image pixels. */
@@ -30,6 +39,11 @@ export interface Tool {
 
 export function paintColor(editor: Editor, pointer: ToolPointer): PackedColor {
   return editor.colorFor(pointer.slot);
+}
+
+/** Brush stamping for pencil, eraser and line: the custom brush if one is chosen, else the square of `size`. */
+export function brushPlot(editor: Editor, plot: Plot): Plot {
+  return editor.customBrush ? withCustomBrush(editor.customBrush, plot) : withBrush(editor.options.size, plot);
 }
 
 /** Where painting lands: the stroke's recorder, limited to the selection when there is one. */

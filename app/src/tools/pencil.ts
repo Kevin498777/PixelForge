@@ -5,11 +5,10 @@ import {
   plotLine,
   PixelRecorder,
   TRANSPARENT,
-  withBrush,
   type Plot,
 } from '@pixelforge/core';
 import type { Editor } from '../editor';
-import { paintColor, recorderTarget, type Tool, type ToolPointer } from './tool';
+import { brushPlot, paintColor, recorderTarget, type Tool, type ToolPointer } from './tool';
 
 /**
  * Freehand pencil, or eraser when `erase` is true (paints transparent).
@@ -47,7 +46,7 @@ export function createPencil(erase: boolean): Tool {
         options,
       );
       const { size, pixelPerfect } = editor.options;
-      if (!erase && pixelPerfect && size === 1) {
+      if (!erase && pixelPerfect && size === 1 && !editor.customBrush) {
         const filter = new PixelPerfect();
         plot = (px, py) => {
           const removed = filter.push(px, py);
@@ -58,7 +57,7 @@ export function createPencil(erase: boolean): Tool {
           }
         };
       } else {
-        plot = withBrush(size, painter);
+        plot = brushPlot(editor, painter);
       }
       lastX = pointer.x;
       lastY = pointer.y;

@@ -10,6 +10,7 @@ import {
   PixelRecorder,
   type Cel,
   type Command,
+  type CustomBrush,
   type DitherPattern,
   type FloatingImage,
   type GradientKind,
@@ -33,13 +34,14 @@ export type ToolId =
   | 'ellipse'
   | 'gradient'
   | 'shade'
+  | 'text'
   | 'move'
   | 'select'
   | 'lasso'
   | 'wand';
 
 /** Tools that keep floating pixels alive (they can move them). */
-const KEEPS_FLOATING: readonly ToolId[] = ['select', 'lasso', 'wand', 'move'];
+const KEEPS_FLOATING: readonly ToolId[] = ['select', 'lasso', 'wand', 'move', 'text'];
 
 export interface ToolOptions {
   /** Brush size 1-8 (pencil, eraser, line and shape outlines). */
@@ -59,6 +61,17 @@ export interface ToolOptions {
   gradientKind: GradientKind;
   /** Lasso: freehand path or polygon corners clicked one by one. */
   lassoMode: 'free' | 'polygon';
+  /** Text tool: integer scale of the pixel font. */
+  textScale: number;
+}
+
+/** Image shown over or under the canvas to draw from. Only on screen: never saved nor exported. */
+export interface ReferenceImage {
+  image: CanvasImageSource & { width: number; height: number };
+  name: string;
+  opacity: number;
+  above: boolean;
+  visible: boolean;
 }
 
 /**
@@ -133,7 +146,15 @@ export class Editor {
     onlyExisting: false,
     gradientKind: 'linear',
     lassoMode: 'free',
+    textScale: 1,
   };
+  /** Custom brush for pencil, eraser and line; null = the square brush of `options.size`. */
+  customBrush: CustomBrush | null = null;
+  /** Tile mode: the canvas is shown 3x3 and painting wraps around the edges. */
+  tileMode = false;
+  reference: ReferenceImage | null = null;
+  /** Set by the app: asks the person for text to place at image pixel (x, y) (text tool). */
+  requestText: ((x: number, y: number) => void) | null = null;
   symmetry: Symmetry;
   /** Selected pixels of the canvas (marquee), or null when nothing is selected. */
   selection: Selection | null = null;
@@ -369,6 +390,7 @@ export class Editor {
       ditherDensity,
       alphaLock: erase ? false : alphaLock,
       onlyExisting: erase ? false : onlyExisting,
+      wrap: this.tileMode,
     };
   }
 

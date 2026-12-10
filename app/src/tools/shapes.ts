@@ -10,7 +10,7 @@ import {
   type Plot,
 } from '@pixelforge/core';
 import type { Editor, ToolId } from '../editor';
-import { overlayTarget, paintColor, recorderTarget, type Tool, type ToolPointer } from './tool';
+import { brushPlot, overlayTarget, paintColor, recorderTarget, type Tool, type ToolPointer } from './tool';
 
 type ShapeKind = 'line' | 'rect' | 'ellipse';
 
@@ -22,7 +22,7 @@ const LABELS: Record<ShapeKind, { label: string; shortcut: string }> = {
 
 function drawShape(kind: ShapeKind, editor: Editor, x0: number, y0: number, x1: number, y1: number, plot: Plot): void {
   const { size, filled } = editor.options;
-  if (kind === 'line') plotLine(x0, y0, x1, y1, withBrush(size, plot));
+  if (kind === 'line') plotLine(x0, y0, x1, y1, brushPlot(editor, plot));
   else if (kind === 'rect') plotRect(x0, y0, x1, y1, filled, filled ? plot : withBrush(size, plot));
   else plotEllipse(x0, y0, x1, y1, filled, filled ? plot : withBrush(size, plot));
 }

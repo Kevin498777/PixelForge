@@ -10,16 +10,19 @@ import {
   copySelection,
   cutSelection,
   deleteSelection,
+  brushFromSelection,
   paste,
   selectAllPixels,
   transformSelection,
 } from '../selectionActions';
+import { deleteBrush, loadBrushes, type SavedBrush } from '../platform/brushStore';
 import { el, iconButton } from './dom';
 import { ICONS } from './icons';
 
 const USES_SIZE: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'];
 const USES_FILLED: ToolId[] = ['rect', 'ellipse'];
 const USES_FILL_OPTIONS: ToolId[] = ['fill', 'wand'];
+const USES_BRUSH: ToolId[] = ['pencil', 'eraser', 'line'];
 const USES_PIXEL_PERFECT: ToolId[] = ['pencil'];
 const USES_DITHER: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'fill', 'gradient'];
 const USES_MASKS: ToolId[] = ['pencil', 'line', 'rect', 'ellipse', 'fill', 'gradient'];
@@ -86,6 +89,19 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
     ['free', 'A mano alzada'],
     ['polygon', 'Poligonal'],
   ]);
+  const brushSelect = el('select', { 'aria-label': 'Pincel' });
+  const removeBrush = iconButton('Borrar el pincel elegido', null, ICONS['trash'] ?? '', () => {
+    const brush = editor.customBrush as SavedBrush | null;
+    if (!brush) return;
+    deleteBrush(brush.id);
+    editor.customBrush = null;
+    editor.setOptions({});
+  });
+  brushSelect.addEventListener('change', () => {
+    editor.customBrush = loadBrushes().find((b) => b.id === brushSelect.value) ?? null;
+    editor.setOptions({});
+  });
+  const brushRow = el('div', { class: 'option-row' }, el('label', {}, 'Pincel ', brushSelect), removeBrush);
   const centerAxes = el(
     'button',
     { type: 'button', class: 'text-button', title: 'Poner los ejes en el centro' },
@@ -135,6 +151,7 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
     action('Rotar 90° a la izquierda', null, 'rotateLeft', () => transformSelection(editor, 'rotate-ccw')),
     action('Rotar 90° a la derecha', null, 'rotateRight', () => transformSelection(editor, 'rotate-cw')),
     action('Rotar en cualquier ángulo y escalar', null, 'transform', openTransform),
+    action('Crear pincel con la selección', null, 'brush', () => brushFromSelection(editor)),
     action('Seleccionar todo', 'Ctrl+A', 'selectAll', () => selectAllPixels(editor)),
     action('Quitar selección', 'Ctrl+D', 'close', () => editor.setSelection(null)),
   );
@@ -148,6 +165,7 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
 
   container.append(
     el('h2', {}, 'Opciones'),
+    brushRow,
     sizeRow,
     filled.row,
     gradientKind.row,
@@ -169,6 +187,15 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
 
   const update = (): void => {
     const { options, tool, symmetry: sym } = editor;
+    const brushes = loadBrushes();
+    const current = (editor.customBrush as SavedBrush | null)?.id ?? '';
+    brushSelect.replaceChildren(
+      el('option', { value: '' }, 'Cuadrado (tamaño)'),
+      ...brushes.map((b, i) => el('option', { value: b.id }, `Pincel ${i + 1} (${b.width}x${b.height})`)),
+    );
+    brushSelect.value = brushes.some((b) => b.id === current) ? current : '';
+    removeBrush.disabled = !current;
+    size.disabled = !!editor.customBrush && USES_BRUSH.includes(tool);
     size.value = String(options.size);
     sizeValue.textContent = `${options.size} px`;
     filled.input.checked = options.filled;
@@ -192,6 +219,7 @@ export function mountToolOptions(container: HTMLElement, editor: Editor, openTra
 
     const rows: [HTMLElement, ToolId[]][] = [
       [sizeRow, USES_SIZE],
+      [brushRow, USES_BRUSH],
       [filled.row, USES_FILLED],
       [gradientKind.row, ['gradient']],
       [lassoMode.row, ['lasso']],

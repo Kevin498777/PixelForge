@@ -5,10 +5,13 @@ import {
   flipFloating,
   PixelRecorder,
   rotateFloating,
+  brushFromPixels,
+  MAX_CUSTOM_BRUSH,
   selectAll,
   type FloatingImage,
 } from '@pixelforge/core';
 import type { Editor } from './editor';
+import { saveBrush } from './platform/brushStore';
 
 /** In-memory clipboard: keeps pixels between frames and layers of this tab. */
 let clipboard: FloatingImage | null = null;
@@ -132,4 +135,26 @@ export function escapeSelection(editor: Editor): void {
     editor.emit('region');
   } else if (editor.floating) editor.dropFloating();
   else editor.setSelection(null);
+}
+
+/** Makes a custom brush from the selected pixels (or floating pixels), saves it and switches to the pencil. */
+export function brushFromSelection(editor: Editor): void {
+  const floating = editor.floating?.image;
+  const cel = editor.activeCel;
+  const brush = floating
+    ? brushFromPixels(floating.image.data, floating.image.width, floating.image.height, floating.mask)
+    : cel && editor.selection
+      ? brushFromPixels(cel.data, cel.width, cel.height, editor.selection.mask)
+      : null;
+  if (!brush) {
+    editor.notify(
+      editor.selection || floating
+        ? `Selecciona píxeles dibujados, en un área de hasta ${MAX_CUSTOM_BRUSH}x${MAX_CUSTOM_BRUSH}`
+        : 'Primero selecciona la forma del pincel',
+    );
+    return;
+  }
+  editor.customBrush = saveBrush(brush);
+  editor.setTool('pencil');
+  editor.notify(`Pincel de ${brush.width}x${brush.height} creado y guardado en el navegador`);
 }

@@ -131,6 +131,8 @@ Se rechaza: JSON mal formado, campos que faltan o con el tipo incorrecto, colore
 | `selectPolygon(width, height, points)` | todos | Lazo: polígono o trazo a mano alzada, con sus bordes. |
 | `transformFloating(f, { angle, scaleX, scaleY, algorithm })`, `scaleNearest`, `scale2x` | todos | Rotar en cualquier ángulo y escalar píxeles flotantes con vecino más cercano o RotSprite (Scale2x x3 y muestreo). |
 | `resizeCanvas(project, w, h, anchor)`, `scaleImage(project, factor)` | todos | Cambiar el tamaño del lienzo con ancla de 9 posiciones, y escalar la imagen por un entero (`2` duplica, `-2` reduce a la mitad). Afectan a todas las capas y frames; se aplican con `redo()`. |
+| `renderText(text, scale)`, `FONT_CHARACTERS`, `FONT_HEIGHT` | todos | Texto con la fuente pixel del proyecto (ver FUENTE.md) como máscara de píxeles. |
+| `brushFromPixels`, `stampCustomBrush`, `withCustomBrush` | todos | Pinceles personalizados a partir de píxeles seleccionados. `PaintOptions.wrap` hace que la pintura cruce los bordes (modo mosaico). |
 | `extractPalette`, `setPalette`, `replaceColor`, `colorRamp` | todos | Colores usados en la imagen, cambiar la paleta del proyecto, reemplazar un color en todo el proyecto o una capa, rampas de tonos. |
 | `loadProject(dir)` / `saveProject(dir, project)` | Node (`@pixelforge/core/node`) | Leer y escribir la carpeta en disco. `saveProject` no borra archivos ni hace respaldos: eso le corresponde a quien lo llama. |
 

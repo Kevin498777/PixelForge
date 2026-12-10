@@ -1,9 +1,12 @@
 // Translates pointer and wheel events on the canvas into tool calls, pan and zoom.
 // No drawing rules here: tools receive pixel coordinates only.
-import type { ColorSlot, Editor } from '../editor';
+import type { ColorSlot, Editor, ToolId } from '../editor';
 import { getTool } from '../tools';
 import type { Tool, ToolPointer } from '../tools/tool';
 import { clampZoom, screenToPixel, stepZoom, zoomAt } from '../viewport';
+
+/** Tools whose painting wraps around the edges in tile mode. */
+const WRAPPING_TOOLS: readonly ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'];
 
 type Mode =
   | { kind: 'idle' }
@@ -31,7 +34,14 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
 
   const toolPointer = (event: PointerEvent, slot: ColorSlot): ToolPointer => {
     const p = local(event);
-    return { ...screenToPixel(editor.viewport, p.x, p.y), slot, shift: event.shiftKey, alt: event.altKey };
+    let pixel = screenToPixel(editor.viewport, p.x, p.y);
+    // Tile mode: painting tools wrap by themselves (so strokes cross the edges);
+    // the rest act on the matching pixel of the real canvas.
+    if (editor.tileMode && !WRAPPING_TOOLS.includes(editor.tool)) {
+      const { width, height } = editor.project;
+      pixel = { x: ((pixel.x % width) + width) % width, y: ((pixel.y % height) + height) % height };
+    }
+    return { ...pixel, slot, shift: event.shiftKey, alt: event.altKey };
   };
 
   const pinchState = (): { distance: number; midX: number; midY: number } => {

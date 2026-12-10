@@ -132,7 +132,12 @@ Una tarea está terminada solo si:
 - 2026-12-10 (Fase 3b-1): las rampas del sombreado son colores de la paleta del mismo matiz (±30°) o grises (saturación < 25 %), ordenados por luminosidad; si la rampa se acaba se usa toda la paleta. Con PICO-8 el rojo va a rosa y a púrpura.
 - 2026-12-10 (Fase 3b-1): cambiar el tamaño del lienzo o escalar reemplaza todas las celdas en un comando; al cambiar el tamaño (también al deshacer) el editor descarta la selección, ajusta la simetría y emite `project`.
 
-## 14. Mapa del código (actualizado en Fase 3b-1)
+- 2026-12-10 (Fase 3b-2): la fuente del texto es propia ("PixelForge 5x7", `core/src/font.ts`), para no depender de la licencia de un tercero. Licencia propuesta CC0, pendiente de que Anne confirme la licencia del proyecto (no hay LICENSE). Ver `docs/FUENTE.md`.
+- 2026-12-10 (Fase 3b-2): el texto, como pegar, entra como píxeles flotantes en el color primario. Los pinceles personalizados son solo forma (pintan con el color actual) y se guardan en `localStorage` (`pixelforge.brushes`, máximo 24 de hasta 64x64).
+- 2026-12-10 (Fase 3b-2): modo mosaico y referencia son solo de vista (`editor.tileMode`, `editor.reference`): no van en project.json ni en las exportaciones. En mosaico, lápiz, borrador, formas y sombreado envuelven en el pintor (`wrap`); las demás herramientas reciben la coordenada del lienzo real.
+- 2026-12-10 (Fase 3b-2): video sin dependencias: MediaRecorder con VP8 y `captureStream(60)`. Con `captureStream(0)` + `requestFrame` Chrome perdía frames (archivos vacíos), y VP9 no emitía nada. El primer frame se dibuja antes de `start()` (si no, el evento start no llega). La duración se escribe en el WebM con `export/webmDuration.ts`, porque MediaRecorder no la pone. La espera apunta a tiempos absolutos desde el inicio, así los retrasos no se acumulan (prueba: 817 ms para 800 esperados).
+
+## 14. Mapa del código (actualizado en Fase 3b-2)
 
 Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`.
 
@@ -150,17 +155,19 @@ Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test
 - `core/src/selection.ts`: selecciones, varita, píxeles flotantes, voltear y rotar.
 - `core/src/palette.ts`: paletas predefinidas, `.gpl`/`.hex`, extraer, `setPalette`, `replaceColor`, `colorRamp`.
 - `core/src/draw/gradient.ts`, `shade.ts`, `outline.ts`: degradado con trama, sombreado sobre la paleta, contorno.
+- `core/src/font.ts`: fuente pixel y `renderText`. `core/src/draw/brush.ts`: pincel cuadrado y personalizados.
 - `core/src/transform.ts`: `scaleNearest`, `scale2x`, `transformFloating` (rotar y escalar). `core/src/ops/canvas.ts`: `resizeCanvas`, `scaleImage`.
 - `core/test/`: round-trip (incluye varias capas y frames), validación, dibujo, historial, operaciones, composición y reproducción, PNG y zip.
 - `app/src/editor.ts`: estado del editor (proyecto, frame y capa activos, `editableCel()`, `run`/`commit`, onion skin, colores, herramienta, opciones, viewport) con eventos `subscribe/emit`. Sin DOM.
 - `app/src/viewport.ts`: zoom y conversión pantalla→píxel (puro, con tests en `app/test/`).
-- `app/src/tools/`: una herramienta por archivo, interfaz `Tool` (`begin/move/end/cancel` con coordenadas de píxel y modificadores). `tool.ts` da los destinos de pintura (`recorderTarget`, `overlayTarget`); `selection.ts` tiene la selección rectangular, el lazo, la varita y el arrastre de lo seleccionado; `gradient.ts` y `shade.ts`, el degradado y el sombreado.
+- `app/src/tools/`: una herramienta por archivo, interfaz `Tool` (`begin/move/end/cancel` con coordenadas de píxel y modificadores). `tool.ts` da los destinos de pintura (`recorderTarget`, `overlayTarget`); `selection.ts` tiene la selección rectangular, el lazo, la varita y el arrastre de lo seleccionado; `gradient.ts`, `shade.ts` y `text.ts`, el degradado, el sombreado y el texto.
 - `app/src/selectionActions.ts`: copiar, cortar, pegar, borrar, voltear y rotar.
 - `app/src/render/renderer.ts`: dibuja tablero, onion skin, capas visibles con su opacidad, vista previa de herramientas y rejilla (desde zoom 8x), una vez por frame de animación. `thumbnail.ts`: miniaturas de la línea de tiempo.
 - `app/src/playback/player.ts`: reproducción (respeta la duración de cada frame, bucle, ping-pong, tags).
 - `app/src/input/`: puntero (dibujo, pan con espacio/botón central/dos dedos, pellizco, rueda) y atajos de teclado.
-- `app/src/ui/`: barra superior, herramientas, panel de color, opciones, diálogo de nuevo proyecto, `layersPanel.ts`, `timeline.ts` (hoja de exposición, tags, controles), `previewWindow.ts`, `palettePanel.ts` (paletas y rampas), `transformDialog.ts` (rotar y escalar), `imageDialog.ts` (lienzo, escalar, contorno) y `dragReorder.ts` (reordenar arrastrando con puntero o dedo, en lista o cuadrícula).
-- `app/src/platform/files.ts` (elegir y descargar archivos) y `paletteStore.ts` (paletas guardadas en el navegador).
+- `app/src/ui/`: barra superior, herramientas, panel de color, opciones, diálogo de nuevo proyecto, `layersPanel.ts`, `timeline.ts` (hoja de exposición, tags, controles), `previewWindow.ts`, `palettePanel.ts` (paletas y rampas), `transformDialog.ts` (rotar y escalar), `imageDialog.ts` (lienzo, escalar, contorno), `textDialog.ts`, `videoDialog.ts`, `viewPanel.ts` (mosaico y referencia) y `dragReorder.ts` (reordenar arrastrando con puntero o dedo, en lista o cuadrícula).
+- `app/src/platform/files.ts` (elegir y descargar archivos), `paletteStore.ts` y `brushStore.ts` (paletas y pinceles guardados en el navegador).
+- `app/src/export/video.ts` (grabar WebM) y `webmDuration.ts` (escribir la duración en el WebM).
 - `app/src/platform/storage.ts`: capa de guardado/apertura (web hoy, Android en la Fase 7).
 - `skill/`: reservada para la Fase 6.
 - Formato completo en `docs/FORMATO.md`.

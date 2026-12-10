@@ -13,7 +13,7 @@ import type { Tool, ToolPointer } from './tool';
 const opFor = (pointer: ToolPointer): SelectionOp => (pointer.shift ? 'add' : pointer.alt ? 'subtract' : 'replace');
 
 /** True if the pointer is on a selected pixel (or on floating pixels). */
-function onSelection(editor: Editor, pointer: ToolPointer): boolean {
+export function onSelection(editor: Editor, pointer: ToolPointer): boolean {
   const selection = editor.visibleSelection;
   const { x, y } = pointer;
   if (!selection || x < 0 || y < 0 || x >= selection.width || y >= selection.height) return false;
