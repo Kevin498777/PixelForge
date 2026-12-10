@@ -34,7 +34,7 @@ Estructura:
 - Haz un commit al terminar cada tarea coherente, con mensajes en español, en formato `tipo: descripción` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`). Ejemplo: `feat: agrega balde de relleno con tolerancia`.
 - Trabaja en una rama por fase (`fase-1-editor-base`, etc.) y NO hagas push a `main` sin que yo lo pida.
 - Nunca uses `git push --force`, `git reset --hard` ni borres ramas sin preguntarme.
-- Nunca subas archivos generados o pesados: `node_modules`, `dist`, `android/app/build`, keystores, `.env`.
+- Nunca subas archivos generados o pesados: `node_modules`, `dist`, `android/app/build`, keystores, `.env`. Excepción aprobada: `skill/pixelforge/scripts/pixelforge.mjs` (la CLI empaquetada que se instala); un test comprueba que está al día.
 - Mantén un `.gitignore` correcto desde la Fase 0.
 
 ## 5. Calidad de código
@@ -149,7 +149,11 @@ Una tarea está terminada solo si:
 - 2026-12-10 (Fase 5): rendimiento: las herramientas avisan el área escrita (`editor.touchPixel`) y el renderizador sube solo ese rectángulo; las capas bajo la activa se componen una vez y se reutilizan; al reproducir, cada frame compuesto queda en caché. Benchmark: `npm run bench` (Node) y `app/bench.html` (navegador). Resultados en Chrome: trazo 0,2 ms por muestra, frame de 8 capas 1,1 ms.
 - 2026-12-10 (Fase 5): diseño para celular debajo de 900 px: herramientas en fila abajo, panel como cajón, línea de tiempo plegable; en horizontal con poca altura las herramientas vuelven a la izquierda. Contraste de textos medido: el más bajo es 5,25:1 (AA).
 
-## 14. Mapa del código (actualizado en Fase 5)
+- 2026-12-09 (Fase 6): la CLI de la skill está en TypeScript (`skill/pixelforge/scripts/src`) y reutiliza `/core`; Vite la empaqueta con zod y fflate en un solo `pixelforge.mjs` que corre con `node` (20+) sin instalar nada. Usa `purePngCodec`, no pngjs. Sin dependencias nuevas; aprobado por Anne.
+- 2026-12-09 (Fase 6): en la CLI los frames se cuentan desde 1; códigos de salida 0 bien, 1 error, 2 uso. Todo comando que modifica pasa por `modifyProject` (`io.ts`): cargar, cambiar, validar, respaldar en `.pixforge-backup/<nombre>-<fecha>/` junto al proyecto y guardar; `--dry-run` no escribe. Al guardar una carpeta se borran los PNG de celdas que ya no existen.
+- 2026-12-09 (Fase 6): colores permitidos = paleta del proyecto (o los usados si la paleta está vacía) + transparente; `pixels-set` rechaza el resto salvo `--allow-new-colors`. `tween` empareja partes (píxeles del mismo color que se tocan, o capas enteras) por color, tamaño y centro, y las mueve en línea recta.
+
+## 14. Mapa del código (actualizado en Fase 6)
 
 Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`.
 
@@ -185,5 +189,7 @@ Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test
 - `app/src/platform/autosave.ts` (autoguardado, recuperación y recientes en IndexedDB), `pwa.ts` (registro del service worker y aviso de actualización). `app/src/ui/recentDialog.ts`: diálogo Recientes y pregunta de recuperación.
 - `app/sw/sw.js` (service worker; el build le pone la lista de archivos), `app/vite.config.ts` (lo genera), `app/public/` (manifest e íconos), `app/scripts/make-icons.mjs`.
 - `bench/`: proyecto de benchmark y medición de `/core` (`npm run bench`); `app/bench.html` + `app/src/bench.ts`: benchmark en el navegador (solo en desarrollo).
-- `skill/`: reservada para la Fase 6.
+- `skill/pixelforge/`: la skill que se instala. `SKILL.md` (instrucciones y comandos) y `scripts/pixelforge.mjs` (generado con `npm run build:skill` desde `scripts/src`: `cli.ts` comandos y argumentos, `io.ts` cargar/guardar/respaldar, `colors.ts`, `pixels.ts` operaciones de `pixels-set`, `render.ts` render y hoja, `tween.ts`). `skill/vite.config.ts` y `skill/tsconfig.json` para empaquetar y comprobar tipos.
+- `skill/examples/`: `make-example.mjs` dibuja `caminante` (16x16, 4 frames, PICO-8). `skill/test/`: pruebas de la CLI y de que el empaquetado está al día.
+- Instalación de la skill: `docs/INSTALAR-SKILL.md`.
 - Formato completo en `docs/FORMATO.md`.

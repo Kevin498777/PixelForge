@@ -1,0 +1,86 @@
+{
+  "version": 2,
+  "name": "Caminante",
+  "width": 16,
+  "height": 16,
+  "fps": 8,
+  "palette": [
+    "#000000FF",
+    "#1D2B53FF",
+    "#7E2553FF",
+    "#008751FF",
+    "#AB5236FF",
+    "#5F574FFF",
+    "#C2C3C7FF",
+    "#FFF1E8FF",
+    "#FF004DFF",
+    "#FFA300FF",
+    "#FFEC27FF",
+    "#00E436FF",
+    "#29ADFFFF",
+    "#83769CFF",
+    "#FF77A8FF",
+    "#FFCCAAFF"
+  ],
+  "layers": [
+    {
+      "id": "l1",
+      "name": "Sombra",
+      "visible": true,
+      "opacity": 1,
+      "locked": false,
+      "blendMode": "normal"
+    },
+    {
+      "id": "l2",
+      "name": "Personaje",
+      "visible": true,
+      "opacity": 1,
+      "locked": false,
+      "blendMode": "normal"
+    }
+  ],
+  "frames": [
+    {
+      "id": 0,
+      "duration": 125,
+      "cels": {
+        "l1": "frames/frame000_layerl1.png",
+        "l2": "frames/frame000_layerl2.png"
+      }
+    },
+    {
+      "id": 1,
+      "duration": 125,
+      "cels": {
+        "l1": "frames/frame001_layerl1.png",
+        "l2": "frames/frame001_layerl2.png"
+      }
+    },
+    {
+      "id": 2,
+      "duration": 125,
+      "cels": {
+        "l1": "frames/frame002_layerl1.png",
+        "l2": "frames/frame002_layerl2.png"
+      }
+    },
+    {
+      "id": 3,
+      "duration": 125,
+      "cels": {
+        "l1": "frames/frame003_layerl1.png",
+        "l2": "frames/frame003_layerl2.png"
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "caminar",
+      "from": 0,
+      "to": 3,
+      "direction": "forward"
+    }
+  ],
+  "metadata": {}
+}

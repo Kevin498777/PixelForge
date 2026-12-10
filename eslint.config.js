@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', 'skill/pixelforge/scripts/pixelforge.mjs'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
@@ -18,6 +18,15 @@ export default tseslint.config(
   {
     files: ['app/**/*.ts'],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['skill/**/*.{ts,mjs}'],
+    languageOptions: { globals: globals.node },
+  },
+  // Tests index fixtures they just built; `!` is clearer there than guards.
+  {
+    files: ['skill/test/**/*.ts'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   {
     files: ['app/vite.config.ts', 'app/scripts/**/*.mjs'],
