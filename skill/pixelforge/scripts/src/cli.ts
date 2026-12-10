@@ -1,7 +1,7 @@
 // PixelForge CLI for the Claude Code skill. Run: node pixelforge.mjs <comando> ...
 // Every command that changes a project makes a backup in .pixforge-backup/ first.
-import { readFile, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import {
   addFrame,
   duplicateFrame,
@@ -196,7 +196,7 @@ const render: Command = async (args) => {
     transparent: has(args, 'transparent'),
     ...(layerArg ? { layerId: layerId(project, layerArg) } : {}),
   });
-  await writeFile(resolve(out), encodePng(image));
+  await writeOutput(out, encodePng(image));
   return [`Frame ${index + 1} guardado en ${resolve(out)} (${image.width}x${image.height}, escala ${scale}).`];
 };
 
@@ -207,7 +207,7 @@ const renderSheetCommand: Command = async (args) => {
   const scale = intFlag(args, 'scale', { min: 1, max: 32, fallback: autoScale(project) });
   const columns = intFlag(args, 'columns', { min: 1, max: 64, fallback: Math.min(project.frames.length, 8) });
   const image = renderSheet(project, scale, columns);
-  await writeFile(resolve(out), encodePng(image));
+  await writeOutput(out, encodePng(image));
   return [
     `Hoja con ${project.frames.length} frames guardada en ${resolve(out)} (${image.width}x${image.height}, escala ${scale}).`,
     'Cada celda lleva arriba su número, duración y tags; lo transparente se ve como tablero.',
@@ -552,7 +552,37 @@ export async function main(
       printError(`Error: ${error.message}`);
       return 1;
     }
+    const fsError = fileSystemMessage(error);
+    if (fsError) {
+      printError(`Error: ${fsError}`);
+      return 1;
+    }
     printError(`Error inesperado: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
     return 1;
   }
+}
+
+/** Writes an output file, creating its folder if needed. */
+async function writeOutput(out: string, bytes: Uint8Array): Promise<void> {
+  const path = resolve(out);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, bytes);
+}
+
+/** A plain sentence for file system errors (no permission, disk full…), or null for other errors. */
+function fileSystemMessage(error: unknown): string | null {
+  if (!(error instanceof Error) || !('code' in error) || typeof error.code !== 'string') return null;
+  const path = 'path' in error && typeof error.path === 'string' ? error.path : 'el archivo';
+  const reasons: Record<string, string> = {
+    ENOENT: 'no existe',
+    EACCES: 'no hay permiso para usarlo',
+    EPERM: 'no hay permiso para usarlo',
+    EBUSY: 'está en uso por otro programa',
+    ENOSPC: 'no queda espacio en el disco',
+    EISDIR: 'es una carpeta, no un archivo',
+    ENOTDIR: 'una parte de la ruta no es una carpeta',
+    EROFS: 'está en un disco de solo lectura',
+  };
+  const reason = reasons[error.code];
+  return reason ? `${path}: ${reason} (${error.code})` : null;
 }

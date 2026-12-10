@@ -8458,7 +8458,7 @@ var render = async (args) => {
 		transparent: has(args, "transparent"),
 		...layerArg ? { layerId: layerId(project, layerArg) } : {}
 	});
-	await writeFile(resolve(out), encodePng(image));
+	await writeOutput(out, encodePng(image));
 	return [`Frame ${index + 1} guardado en ${resolve(out)} (${image.width}x${image.height}, escala ${scale}).`];
 };
 var renderSheetCommand = async (args) => {
@@ -8475,7 +8475,7 @@ var renderSheetCommand = async (args) => {
 		max: 64,
 		fallback: Math.min(project.frames.length, 8)
 	}));
-	await writeFile(resolve(out), encodePng(image));
+	await writeOutput(out, encodePng(image));
 	return [`Hoja con ${project.frames.length} frames guardada en ${resolve(out)} (${image.width}x${image.height}, escala ${scale}).`, "Cada celda lleva arriba su número, duración y tags; lo transparente se ve como tablero."];
 };
 var diff = async (args) => {
@@ -8764,9 +8764,36 @@ async function main(argv, print = (t) => console.log(t), printError = (t) => con
 			printError(`Error: ${error.message}`);
 			return 1;
 		}
+		const fsError = fileSystemMessage(error);
+		if (fsError) {
+			printError(`Error: ${fsError}`);
+			return 1;
+		}
 		printError(`Error inesperado: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
 		return 1;
 	}
+}
+/** Writes an output file, creating its folder if needed. */
+async function writeOutput(out, bytes) {
+	const path = resolve(out);
+	await mkdir(dirname(path), { recursive: true });
+	await writeFile(path, bytes);
+}
+/** A plain sentence for file system errors (no permission, disk full…), or null for other errors. */
+function fileSystemMessage(error) {
+	if (!(error instanceof Error) || !("code" in error) || typeof error.code !== "string") return null;
+	const path = "path" in error && typeof error.path === "string" ? error.path : "el archivo";
+	const reason = {
+		ENOENT: "no existe",
+		EACCES: "no hay permiso para usarlo",
+		EPERM: "no hay permiso para usarlo",
+		EBUSY: "está en uso por otro programa",
+		ENOSPC: "no queda espacio en el disco",
+		EISDIR: "es una carpeta, no un archivo",
+		ENOTDIR: "una parte de la ruta no es una carpeta",
+		EROFS: "está en un disco de solo lectura"
+	}[error.code];
+	return reason ? `${path}: ${reason} (${error.code})` : null;
 }
 // skill/pixelforge/scripts/src/main.ts
 main(process.argv.slice(2)).then((code) => {
