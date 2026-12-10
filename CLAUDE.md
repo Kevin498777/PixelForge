@@ -137,7 +137,12 @@ Una tarea está terminada solo si:
 - 2026-12-10 (Fase 3b-2): modo mosaico y referencia son solo de vista (`editor.tileMode`, `editor.reference`): no van en project.json ni en las exportaciones. En mosaico, lápiz, borrador, formas y sombreado envuelven en el pintor (`wrap`); las demás herramientas reciben la coordenada del lienzo real.
 - 2026-12-10 (Fase 3b-2): video sin dependencias: MediaRecorder con VP8 y `captureStream(60)`. Con `captureStream(0)` + `requestFrame` Chrome perdía frames (archivos vacíos), y VP9 no emitía nada. El primer frame se dibuja antes de `start()` (si no, el evento start no llega). La duración se escribe en el WebM con `export/webmDuration.ts`, porque MediaRecorder no la pone. La espera apunta a tiempos absolutos desde el inicio, así los retrasos no se acumulan (prueba: 817 ms para 800 esperados).
 
-## 14. Mapa del código (actualizado en Fase 3b-2)
+- 2026-12-10 (Fase 4): dependencia `gifenc` 1.0.3 (MIT, sin dependencias) en `/core`, solo para escribir GIF; aprobada por Anne. No trae tipos: están en `core/src/types/gifenc.d.ts` (la app los incluye en su tsconfig). Con 255 colores opacos o menos la paleta es exacta (índice 0 = transparente); con más, `quantize` de gifenc reduce a 255.
+- 2026-12-10 (Fase 4): lector GIF propio en `core/src/gif.ts` (LZW, entrelazado, disposal 2 y 3), con límites de 2048 px y 1000 frames, para no sumar otra librería y no depender de `ImageDecoder` (no existe en Safari ni Firefox). Cada frame importado queda compuesto como se ve; duraciones de 0 o 10 ms pasan a 100 ms, como en los navegadores.
+- 2026-12-10 (Fase 4): exportar e importar viven en `/core` (`export.ts`, `gif.ts`, `import.ts`) para que la skill los use. El JSON del spritesheet sigue el formato "array" de Aseprite; los tags solo se incluyen si su rango completo se exportó, renumerados desde el primer frame exportado.
+- 2026-12-10 (Fase 4): al importar PNG se usa primero el decodificador puro (exacto); el del navegador solo para lo que este no cubre (PNG entrelazados). Importar como capa es un comando con deshacer; como proyecto nuevo o spritesheet pide descartar cambios, igual que Abrir. Los ajustes de exportación se guardan en `localStorage` (`pixelforge.export`).
+
+## 14. Mapa del código (actualizado en Fase 4)
 
 Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`.
 
@@ -157,6 +162,7 @@ Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test
 - `core/src/draw/gradient.ts`, `shade.ts`, `outline.ts`: degradado con trama, sombreado sobre la paleta, contorno.
 - `core/src/font.ts`: fuente pixel y `renderText`. `core/src/draw/brush.ts`: pincel cuadrado y personalizados.
 - `core/src/transform.ts`: `scaleNearest`, `scale2x`, `transformFloating` (rotar y escalar). `core/src/ops/canvas.ts`: `resizeCanvas`, `scaleImage`.
+- `core/src/export.ts`: `renderFrame`, `exportFramePng`, `layoutSheet`, `buildSpritesheet` (imagen + JSON de Aseprite), `sequenceFileNames`, `exportPngSequence`. `core/src/gif.ts`: `encodeGif` (gifenc) y `decodeGif` (propio). `core/src/import.ts`: `gridCells`, `cropCel`, `sliceSpritesheet`, `projectFromFrames`, `importAsLayer`.
 - `core/test/`: round-trip (incluye varias capas y frames), validación, dibujo, historial, operaciones, composición y reproducción, PNG y zip.
 - `app/src/editor.ts`: estado del editor (proyecto, frame y capa activos, `editableCel()`, `run`/`commit`, onion skin, colores, herramienta, opciones, viewport) con eventos `subscribe/emit`. Sin DOM.
 - `app/src/viewport.ts`: zoom y conversión pantalla→píxel (puro, con tests en `app/test/`).
@@ -165,7 +171,7 @@ Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test
 - `app/src/render/renderer.ts`: dibuja tablero, onion skin, capas visibles con su opacidad, vista previa de herramientas y rejilla (desde zoom 8x), una vez por frame de animación. `thumbnail.ts`: miniaturas de la línea de tiempo.
 - `app/src/playback/player.ts`: reproducción (respeta la duración de cada frame, bucle, ping-pong, tags).
 - `app/src/input/`: puntero (dibujo, pan con espacio/botón central/dos dedos, pellizco, rueda) y atajos de teclado.
-- `app/src/ui/`: barra superior, herramientas, panel de color, opciones, diálogo de nuevo proyecto, `layersPanel.ts`, `timeline.ts` (hoja de exposición, tags, controles), `previewWindow.ts`, `palettePanel.ts` (paletas y rampas), `transformDialog.ts` (rotar y escalar), `imageDialog.ts` (lienzo, escalar, contorno), `textDialog.ts`, `videoDialog.ts`, `viewPanel.ts` (mosaico y referencia) y `dragReorder.ts` (reordenar arrastrando con puntero o dedo, en lista o cuadrícula).
+- `app/src/ui/`: barra superior, herramientas, panel de color, opciones, diálogo de nuevo proyecto, `layersPanel.ts`, `timeline.ts` (hoja de exposición, tags, controles), `previewWindow.ts`, `palettePanel.ts` (paletas y rampas), `transformDialog.ts` (rotar y escalar), `imageDialog.ts` (lienzo, escalar, contorno), `textDialog.ts`, `videoDialog.ts`, `exportDialog.ts` (PNG, spritesheet, GIF y secuencia con vista previa), `importDialog.ts` (PNG, spritesheet con cuadrícula, GIF y .zip), `viewPanel.ts` (mosaico y referencia) y `dragReorder.ts` (reordenar arrastrando con puntero o dedo, en lista o cuadrícula).
 - `app/src/platform/files.ts` (elegir y descargar archivos), `paletteStore.ts` y `brushStore.ts` (paletas y pinceles guardados en el navegador).
 - `app/src/export/video.ts` (grabar WebM) y `webmDuration.ts` (escribir la duración en el WebM).
 - `app/src/platform/storage.ts`: capa de guardado/apertura (web hoy, Android en la Fase 7).

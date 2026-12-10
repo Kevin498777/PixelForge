@@ -133,6 +133,11 @@ Se rechaza: JSON mal formado, campos que faltan o con el tipo incorrecto, colore
 | `resizeCanvas(project, w, h, anchor)`, `scaleImage(project, factor)` | todos | Cambiar el tamaño del lienzo con ancla de 9 posiciones, y escalar la imagen por un entero (`2` duplica, `-2` reduce a la mitad). Afectan a todas las capas y frames; se aplican con `redo()`. |
 | `renderText(text, scale)`, `FONT_CHARACTERS`, `FONT_HEIGHT` | todos | Texto con la fuente pixel del proyecto (ver FUENTE.md) como máscara de píxeles. |
 | `brushFromPixels`, `stampCustomBrush`, `withCustomBrush` | todos | Pinceles personalizados a partir de píxeles seleccionados. `PaintOptions.wrap` hace que la pintura cruce los bordes (modo mosaico). |
+| `renderFrame`, `exportFramePng(project, frame, { scale, background })` | todos | Un frame como se ve (capas visibles), escalado de x1 a x16, con fondo transparente o de color. |
+| `buildSpritesheet(project, frames, options, imageName)`, `layoutSheet` | todos | Spritesheet horizontal, vertical o en cuadrícula con separación, y su JSON en el formato "array" de Aseprite (frames, duraciones, tags, capas). |
+| `exportPngSequence`, `sequenceFileNames` | todos | `.zip` con un PNG por frame; los frames de un tag se llaman `tag_00.png`. |
+| `encodeGif(frames, { repeat })`, `decodeGif(bytes)` | todos | GIF animado (escritura con gifenc, lectura propia). GIF tiene alfa de 1 bit y duraciones en centésimas de segundo. |
+| `sliceSpritesheet(sheet, grid, skipEmpty)`, `gridCells`, `projectFromFrames`, `importAsLayer` | todos | Cortar un spritesheet por tamaño de celda, margen y separación; proyecto nuevo desde imágenes; imagen como capa nueva (con deshacer). |
 | `extractPalette`, `setPalette`, `replaceColor`, `colorRamp` | todos | Colores usados en la imagen, cambiar la paleta del proyecto, reemplazar un color en todo el proyecto o una capa, rampas de tonos. |
 | `loadProject(dir)` / `saveProject(dir, project)` | Node (`@pixelforge/core/node`) | Leer y escribir la carpeta en disco. `saveProject` no borra archivos ni hace respaldos: eso le corresponde a quien lo llama. |
 

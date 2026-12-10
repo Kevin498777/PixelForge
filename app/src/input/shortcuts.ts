@@ -19,6 +19,8 @@ export interface ShortcutActions {
   /** Moves to the previous (-1) or next (1) frame, wrapping around. */
   stepFrame: (direction: 1 | -1) => void;
   togglePlay: () => void;
+  exportImage: () => void;
+  importFile: () => void;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -46,6 +48,8 @@ export function attachShortcuts(editor: Editor, actions: ShortcutActions): () =>
         s: actions.save,
         o: actions.open,
         n: actions.newProject,
+        e: actions.exportImage,
+        i: actions.importFile,
         c: () => copySelection(editor),
         x: () => cutSelection(editor),
         v: () => paste(editor),

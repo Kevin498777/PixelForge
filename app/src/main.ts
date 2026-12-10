@@ -19,6 +19,8 @@ import { createImageDialog } from './ui/imageDialog';
 import { createTransformDialog } from './ui/transformDialog';
 import { createTextDialog } from './ui/textDialog';
 import { createVideoDialog } from './ui/videoDialog';
+import { createExportDialog } from './ui/exportDialog';
+import { createImportDialog } from './ui/importDialog';
 import { mountViewPanel } from './ui/viewPanel';
 import { fitViewport, stepZoom, zoomAt } from './viewport';
 
@@ -114,6 +116,16 @@ new Renderer(canvas, editor);
 const imageDialog = createImageDialog(editor);
 const transformDialog = createTransformDialog(editor);
 const videoDialog = createVideoDialog(editor);
+const exportDialog = createExportDialog(editor, videoDialog.open);
+const importDialog = createImportDialog(
+  editor,
+  (project) => {
+    editor.setProject(project);
+    saveTarget = null;
+    fit();
+  },
+  confirmDiscard,
+);
 mountTopBar(query('#topbar'), editor, {
   newProject: () => void actions.newProject(),
   open: () => void actions.open(),
@@ -122,6 +134,8 @@ mountTopBar(query('#topbar'), editor, {
   fit,
   image: imageDialog.open,
   video: videoDialog.open,
+  exportImage: exportDialog.open,
+  importFile: () => void importDialog.open(),
 });
 mountToolbar(query('#toolbar'), editor);
 mountColorPanel(query('#color-panel'), editor);
@@ -142,6 +156,8 @@ const isSpaceHeld = attachShortcuts(editor, {
   fit,
   stepFrame,
   togglePlay: () => player.toggle(),
+  exportImage: exportDialog.open,
+  importFile: () => void importDialog.open(),
 });
 
 // Status bar: cursor coordinates, or a message for a few seconds.

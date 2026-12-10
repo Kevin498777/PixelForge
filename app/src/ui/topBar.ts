@@ -10,6 +10,8 @@ export interface TopBarActions {
   fit: () => void;
   image: () => void;
   video: () => void;
+  exportImage: () => void;
+  importFile: () => void;
 }
 
 /** File actions, undo/redo, zoom and grid toggle, plus the project title. */
@@ -34,6 +36,8 @@ export function mountTopBar(container: HTMLElement, editor: Editor, actions: Top
     textButton('Abrir', 'Ctrl+O', actions.open),
     textButton('Guardar', 'Ctrl+S', actions.save),
     iconButton('Imagen: tamaño del lienzo, escalar y contorno', null, ICONS['canvasSize'] ?? '', actions.image),
+    iconButton('Importar PNG, spritesheet, GIF o proyecto .zip', 'Ctrl+I', ICONS['import'] ?? '', actions.importFile),
+    iconButton('Exportar PNG, spritesheet, GIF o secuencia', 'Ctrl+E', ICONS['export'] ?? '', actions.exportImage),
     iconButton('Exportar video', null, ICONS['video'] ?? '', actions.video),
     el('span', { class: 'separator' }),
     undo,

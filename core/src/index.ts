@@ -29,3 +29,6 @@ export * from './draw/outline';
 export * from './transform';
 export * from './ops/canvas';
 export * from './font';
+export * from './export';
+export * from './gif';
+export * from './import';

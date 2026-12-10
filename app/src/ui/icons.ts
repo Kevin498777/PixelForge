@@ -21,6 +21,8 @@ export const ICONS: Record<string, string> = {
   canvasSize: svg('<rect x="7" y="7" width="10" height="10"/><path d="M3 9V3h6M21 15v6h-6"/>'),
   text: svg('<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'),
   brush: svg('<path d="M14 4l6 6-7 7-6-6z"/><path d="M7 11l-2 2c-2 2-1 5-3 7 3 0 6 0 8-2l2-2"/>'),
+  export: svg('<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v3h16v-3"/>'),
+  import: svg('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'),
   video: svg('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>'),
   move: svg('<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>'),
   undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>'),
