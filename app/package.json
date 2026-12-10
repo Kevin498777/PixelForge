@@ -10,7 +10,8 @@
     "icons": "node scripts/make-icons.mjs",
     "cap:sync": "node scripts/android.mjs sync",
     "android:debug": "node scripts/android.mjs debug",
-    "android:release": "node scripts/android.mjs release"
+    "android:release": "node scripts/android.mjs release",
+    "android:e2e": "node scripts/android-e2e.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

@@ -73,10 +73,11 @@ async function documents(): Promise<typeof import('@capacitor/filesystem')> {
 export async function deviceFileExists(name: string): Promise<boolean> {
   const { Filesystem, Directory } = await documents();
   try {
-    await Filesystem.stat({ path: `${DEVICE_FOLDER}/${name}`, directory: Directory.Documents });
-    return true;
+    // Listing the folder instead of stat(): a missing file is the usual case and must not log an error.
+    const { files } = await Filesystem.readdir({ path: DEVICE_FOLDER, directory: Directory.Documents });
+    return files.some((file) => file.name === name);
   } catch {
-    return false;
+    return false; // no folder yet
   }
 }
 
@@ -116,4 +117,25 @@ export async function setImmersive(enabled: boolean): Promise<boolean> {
 export async function appReady(): Promise<void> {
   const { SplashScreen } = await import('@capacitor/splash-screen');
   await SplashScreen.hide();
+}
+
+// --- Back button -------------------------------------------------------------
+
+interface BackButtonPlugin {
+  ready(): Promise<void>;
+  minimize(): Promise<void>;
+}
+/** Native plugin in android/app/src/main/java/com/pixelforge/app/BackButtonPlugin.java. */
+const BackButton = registerPlugin<BackButtonPlugin>('BackButton');
+
+/**
+ * Takes over Android's Back button: each press calls `closeSomething`, which
+ * closes the topmost open thing and returns true, or returns false when there
+ * is nothing left, and then the app goes to the background.
+ */
+export function handleBackButton(closeSomething: () => boolean): void {
+  window.addEventListener('pixelforgeback', () => {
+    if (!closeSomething()) void BackButton.minimize();
+  });
+  void BackButton.ready();
 }

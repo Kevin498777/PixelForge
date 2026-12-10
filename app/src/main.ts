@@ -9,7 +9,8 @@ import { Editor } from './editor';
 import { attachCanvasInput } from './input/canvasInput';
 import { attachShortcuts } from './input/shortcuts';
 import { Autosave, findRecovery, loadRecent, markRecentSaved } from './platform/autosave';
-import { appReady, isNative, setImmersive } from './platform/native';
+import { appReady, handleBackButton, isNative, setImmersive } from './platform/native';
+import { closeTopmost } from './input/backButton';
 import { registerServiceWorker } from './platform/pwa';
 import { createStorage, type SaveTarget } from './platform/storage';
 import { Player } from './playback/player';
@@ -295,9 +296,19 @@ void (async () => {
 // Development only: lets the end-to-end check read editor state. Not included in the build.
 if (import.meta.env.DEV) Object.assign(window, { pixelforge: editor });
 
-// Android app: hide the launch screen once the editor is on screen.
+// Android app: hide the launch screen once the editor is on screen; Back closes
+// what is open before sending the app to the background.
 if (isNative()) {
   requestAnimationFrame(() => {
     void appReady().catch(() => undefined);
   });
+  handleBackButton(() =>
+    closeTopmost(editor, {
+      stopPlaying: () => {
+        if (!player.playing) return false;
+        player.stop();
+        return true;
+      },
+    }),
+  );
 }
