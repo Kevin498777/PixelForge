@@ -658,3 +658,49 @@ select {
   flex: 1;
   min-width: 0;
 }
+
+/* Transform dialog: beside the canvas, without dimming it, so the preview is visible. */
+.dialog-side {
+  margin: auto 16px auto auto;
+}
+
+.dialog-side::backdrop {
+  background: transparent;
+}
+
+.dialog h2 + .field-row,
+.dialog .option-row {
+  flex-wrap: wrap;
+}
+
+/* Canvas size anchor: 3x3 grid of cells. */
+.anchor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 32px);
+  gap: 3px;
+}
+
+.anchor-cell {
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.anchor-cell.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.blend-tag {
+  margin-left: auto;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}

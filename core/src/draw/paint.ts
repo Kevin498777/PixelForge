@@ -78,6 +78,19 @@ export function ditherAllows(pattern: DitherPattern, density: number, x: number,
 }
 
 /**
+ * Threshold (0-1) of the pattern at (x, y), for blending two colors by a
+ * value t: the second color wins where t > threshold. "none" splits at 0.5;
+ * the checker gives three bands (first, 50 % mix, second).
+ */
+export function ditherThreshold(pattern: DitherPattern, x: number, y: number): number {
+  if (pattern === 'none') return 0.5;
+  if (pattern === 'checker') return mod(x + y, 2) === 0 ? 1 / 3 : 2 / 3;
+  const size = pattern === 'bayer2' ? 2 : 4;
+  const matrix = pattern === 'bayer2' ? BAYER2 : BAYER4;
+  return ((matrix[mod(y, size) * size + mod(x, size)] ?? 0) + 0.5) / (size * size);
+}
+
+/**
  * Color to write over `original` under alpha lock / only-existing, or null to
  * leave the pixel alone.
  */

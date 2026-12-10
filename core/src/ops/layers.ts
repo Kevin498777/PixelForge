@@ -42,7 +42,14 @@ function takeLayer(project: Project, layerId: string): Map<number, Cel> {
 /** Adds an empty layer at `index` (0 = bottom). Returns the command and the new layer. */
 export function addLayer(project: Project, index: number, name?: string): { command: Command; layer: Layer } {
   const id = nextLayerId(project);
-  const layer: Layer = { id, name: name ?? `Capa ${id.slice(1)}`, visible: true, opacity: 1, locked: false };
+  const layer: Layer = {
+    id,
+    name: name ?? `Capa ${id.slice(1)}`,
+    visible: true,
+    opacity: 1,
+    locked: false,
+    blendMode: 'normal',
+  };
   const at = Math.max(0, Math.min(index, project.layers.length));
   let cels = new Map<number, Cel>();
   const command = makeCommand(

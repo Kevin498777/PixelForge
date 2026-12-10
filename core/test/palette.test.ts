@@ -64,7 +64,7 @@ describe('archivos de paleta', () => {
 describe('extraer paleta', () => {
   it('colores distintos no transparentes, los más usados primero', () => {
     const project = createProject({ name: 'p', width: 3, height: 1 });
-    project.layers.push({ id: 'l2', name: 'b', visible: true, opacity: 1, locked: false });
+    project.layers.push({ id: 'l2', name: 'b', visible: true, opacity: 1, locked: false, blendMode: 'normal' });
     const cel = project.frames[0]!.cels['l1']!;
     writePacked(cel, 0, hexToPacked('#112233FF'));
     writePacked(cel, 1, hexToPacked('#445566FF'));

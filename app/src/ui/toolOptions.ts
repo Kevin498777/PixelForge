@@ -1,4 +1,10 @@
-import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE, type DitherPattern, type SymmetryMode } from '@pixelforge/core';
+import {
+  MAX_BRUSH_SIZE,
+  MIN_BRUSH_SIZE,
+  type DitherPattern,
+  type GradientKind,
+  type SymmetryMode,
+} from '@pixelforge/core';
 import type { Editor, ToolId } from '../editor';
 import {
   copySelection,
@@ -11,14 +17,21 @@ import {
 import { el, iconButton } from './dom';
 import { ICONS } from './icons';
 
-const USES_SIZE: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse'];
+const USES_SIZE: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'];
 const USES_FILLED: ToolId[] = ['rect', 'ellipse'];
 const USES_FILL_OPTIONS: ToolId[] = ['fill', 'wand'];
 const USES_PIXEL_PERFECT: ToolId[] = ['pencil'];
-const USES_DITHER: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'fill'];
-const USES_MASKS: ToolId[] = ['pencil', 'line', 'rect', 'ellipse', 'fill'];
-const USES_SYMMETRY: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse'];
-const USES_SELECTION: ToolId[] = ['select', 'wand', 'move'];
+const USES_DITHER: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'fill', 'gradient'];
+const USES_MASKS: ToolId[] = ['pencil', 'line', 'rect', 'ellipse', 'fill', 'gradient'];
+const USES_SYMMETRY: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'];
+const USES_SELECTION: ToolId[] = ['select', 'lasso', 'wand', 'move'];
+const HINTS: Partial<Record<ToolId, string>> = {
+  gradient:
+    'Arrastra desde donde empieza el color primario hasta donde termina el secundario (clic derecho: al revés). Con trama, mezcla los dos colores sin crear otros.',
+  shade:
+    'Clic izquierdo aclara, clic derecho oscurece: cada píxel pasa al color vecino de su rampa en la paleta. Los colores fuera de la paleta no cambian.',
+  lasso: 'Polígono: clic en cada esquina y clic otra vez en la primera para cerrar. Esc cancela.',
+};
 
 function check(label: string, title?: string): { row: HTMLLabelElement; input: HTMLInputElement } {
   const input = el('input', { type: 'checkbox' });
@@ -36,7 +49,7 @@ function select<T extends string>(
 }
 
 /** Options of the current tool; rows that do not apply are hidden. */
-export function mountToolOptions(container: HTMLElement, editor: Editor): void {
+export function mountToolOptions(container: HTMLElement, editor: Editor, openTransform: () => void): void {
   const size = el('input', { type: 'range', min: MIN_BRUSH_SIZE, max: MAX_BRUSH_SIZE, step: 1 });
   const sizeValue = el('output');
   const tolerance = el('input', { type: 'range', min: 0, max: 255, step: 1 });
@@ -65,6 +78,14 @@ export function mountToolOptions(container: HTMLElement, editor: Editor): void {
   ]);
   const axisX = el('input', { type: 'number', class: 'small-number', step: 0.5, 'aria-label': 'Eje vertical (x)' });
   const axisY = el('input', { type: 'number', class: 'small-number', step: 0.5, 'aria-label': 'Eje horizontal (y)' });
+  const gradientKind = select<GradientKind>('Forma', [
+    ['linear', 'Lineal'],
+    ['radial', 'Radial'],
+  ]);
+  const lassoMode = select<'free' | 'polygon'>('Lazo', [
+    ['free', 'A mano alzada'],
+    ['polygon', 'Poligonal'],
+  ]);
   const centerAxes = el(
     'button',
     { type: 'button', class: 'text-button', title: 'Poner los ejes en el centro' },
@@ -80,6 +101,12 @@ export function mountToolOptions(container: HTMLElement, editor: Editor): void {
   density.addEventListener('input', () => editor.setOptions({ ditherDensity: Number(density.value) / 100 }));
   alphaLock.input.addEventListener('change', () => editor.setOptions({ alphaLock: alphaLock.input.checked }));
   onlyExisting.input.addEventListener('change', () => editor.setOptions({ onlyExisting: onlyExisting.input.checked }));
+  gradientKind.input.addEventListener('change', () =>
+    editor.setOptions({ gradientKind: gradientKind.input.value as GradientKind }),
+  );
+  lassoMode.input.addEventListener('change', () =>
+    editor.setOptions({ lassoMode: lassoMode.input.value as 'free' | 'polygon' }),
+  );
   symmetry.input.addEventListener('change', () => editor.setSymmetry({ mode: symmetry.input.value as SymmetryMode }));
   // Axes are shown in pixel units: 16 is between pixels 15 and 16, 15.5 goes through pixel 15.
   const axisValue = (input: HTMLInputElement, max: number): number =>
@@ -107,6 +134,7 @@ export function mountToolOptions(container: HTMLElement, editor: Editor): void {
     action('Voltear vertical', null, 'flipY', () => transformSelection(editor, 'flip-y')),
     action('Rotar 90° a la izquierda', null, 'rotateLeft', () => transformSelection(editor, 'rotate-ccw')),
     action('Rotar 90° a la derecha', null, 'rotateRight', () => transformSelection(editor, 'rotate-cw')),
+    action('Rotar en cualquier ángulo y escalar', null, 'transform', openTransform),
     action('Seleccionar todo', 'Ctrl+A', 'selectAll', () => selectAllPixels(editor)),
     action('Quitar selección', 'Ctrl+D', 'close', () => editor.setSelection(null)),
   );
@@ -115,12 +143,15 @@ export function mountToolOptions(container: HTMLElement, editor: Editor): void {
     { class: 'hint' },
     'Mayús suma, Alt resta. Arrastra dentro de la selección para moverla. Sin selección, voltear y rotar afectan a toda la capa.',
   );
+  const toolHint = el('p', { class: 'hint' });
   const empty = el('p', { class: 'hint' }, 'Esta herramienta no tiene opciones.');
 
   container.append(
     el('h2', {}, 'Opciones'),
     sizeRow,
     filled.row,
+    gradientKind.row,
+    lassoMode.row,
     toleranceRow,
     contiguous.row,
     pixelPerfect.row,
@@ -132,6 +163,7 @@ export function mountToolOptions(container: HTMLElement, editor: Editor): void {
     axesRow,
     selectionRow,
     selectionHint,
+    toolHint,
     empty,
   );
 
@@ -150,6 +182,8 @@ export function mountToolOptions(container: HTMLElement, editor: Editor): void {
     densityValue.textContent = `${Math.round(options.ditherDensity * 100)}%`;
     alphaLock.input.checked = options.alphaLock;
     onlyExisting.input.checked = options.onlyExisting;
+    gradientKind.input.value = options.gradientKind;
+    lassoMode.input.value = options.lassoMode;
     symmetry.input.value = sym.mode;
     axisX.value = String(sym.axisX2 / 2);
     axisY.value = String(sym.axisY2 / 2);
@@ -159,6 +193,8 @@ export function mountToolOptions(container: HTMLElement, editor: Editor): void {
     const rows: [HTMLElement, ToolId[]][] = [
       [sizeRow, USES_SIZE],
       [filled.row, USES_FILLED],
+      [gradientKind.row, ['gradient']],
+      [lassoMode.row, ['lasso']],
       [toleranceRow, USES_FILL_OPTIONS],
       [contiguous.row, USES_FILL_OPTIONS],
       [pixelPerfect.row, USES_PIXEL_PERFECT],
@@ -173,6 +209,8 @@ export function mountToolOptions(container: HTMLElement, editor: Editor): void {
     for (const [row, tools] of rows) row.hidden = !tools.includes(tool);
     densityRow.hidden = dither.row.hidden || !options.dither.startsWith('bayer');
     if (sym.mode === 'none') axesRow.hidden = true;
+    toolHint.textContent = HINTS[tool] ?? '';
+    toolHint.hidden = !HINTS[tool];
     empty.hidden = rows.some(([row]) => !row.hidden);
   };
   editor.subscribe((kind) => {

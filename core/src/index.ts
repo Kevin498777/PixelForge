@@ -23,3 +23,8 @@ export * from './ops/tags';
 export * from './draw/paint';
 export * from './selection';
 export * from './palette';
+export * from './draw/gradient';
+export * from './draw/shade';
+export * from './draw/outline';
+export * from './transform';
+export * from './ops/canvas';

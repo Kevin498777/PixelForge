@@ -1,8 +1,28 @@
-import { addLayer, duplicateLayer, moveLayer, removeLayer, setLayerProps, type Layer } from '@pixelforge/core';
+import {
+  addLayer,
+  BLEND_MODES,
+  duplicateLayer,
+  moveLayer,
+  removeLayer,
+  setLayerProps,
+  type BlendMode,
+  type Layer,
+} from '@pixelforge/core';
 import type { Editor } from '../editor';
 import { el, iconButton } from './dom';
 import { enableDragReorder } from './dragReorder';
 import { ICONS } from './icons';
+
+const BLEND_LABELS: Record<BlendMode, string> = {
+  normal: 'Normal',
+  multiply: 'Multiplicar',
+  screen: 'Pantalla',
+  overlay: 'Superponer',
+  lighten: 'Aclarar',
+  darken: 'Oscurecer',
+  add: 'Suma',
+  difference: 'Diferencia',
+};
 
 /** Runs an operation that may refuse (e.g. deleting the last layer) and shows why. */
 function attempt(editor: Editor, action: () => void): void {
@@ -63,11 +83,18 @@ export function mountLayersPanel(container: HTMLElement, editor: Editor): void {
     editor.run(setLayerProps(project(), layer.id, { opacity: target }));
   });
 
+  const blend = el('select', { 'aria-label': 'Modo de fusión de la capa' });
+  for (const mode of BLEND_MODES) blend.append(el('option', { value: mode }, BLEND_LABELS[mode]));
+  blend.addEventListener('change', () =>
+    editor.run(setLayerProps(project(), editor.activeLayerId, { blendMode: blend.value as BlendMode })),
+  );
+
   container.append(
     el('h2', {}, 'Capas'),
     el('div', { class: 'button-row' }, add, duplicate, remove, up, down),
     list,
     el('label', { class: 'option-row' }, 'Opacidad ', opacity, opacityValue),
+    el('label', { class: 'option-row' }, 'Fusión ', blend),
   );
 
   const startRename = (layer: Layer, label: HTMLElement): void => {
@@ -118,6 +145,9 @@ export function mountLayersPanel(container: HTMLElement, editor: Editor): void {
         eye,
         lock,
         name,
+        ...(layer.blendMode === 'normal'
+          ? []
+          : [el('span', { class: 'blend-tag', title: 'Modo de fusión' }, BLEND_LABELS[layer.blendMode])]),
       );
       item.setAttribute('aria-selected', String(active));
       item.addEventListener('click', (event) => {
@@ -139,6 +169,7 @@ export function mountLayersPanel(container: HTMLElement, editor: Editor): void {
     const layer = editor.layer;
     if (opacityStart === null) opacity.value = String(Math.round(layer.opacity * 100));
     opacityValue.textContent = `${Math.round(layer.opacity * 100)}%`;
+    blend.value = layer.blendMode;
     remove.disabled = project().layers.length <= 1;
     const i = activeIndex();
     up.disabled = i >= project().layers.length - 1;

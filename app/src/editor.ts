@@ -12,6 +12,7 @@ import {
   type Command,
   type DitherPattern,
   type FloatingImage,
+  type GradientKind,
   type Frame,
   type Layer,
   type PackedColor,
@@ -23,7 +24,22 @@ import {
 import type { Viewport } from './viewport';
 
 export type ToolId =
-  'pencil' | 'eraser' | 'fill' | 'eyedropper' | 'line' | 'rect' | 'ellipse' | 'move' | 'select' | 'wand';
+  | 'pencil'
+  | 'eraser'
+  | 'fill'
+  | 'eyedropper'
+  | 'line'
+  | 'rect'
+  | 'ellipse'
+  | 'gradient'
+  | 'shade'
+  | 'move'
+  | 'select'
+  | 'lasso'
+  | 'wand';
+
+/** Tools that keep floating pixels alive (they can move them). */
+const KEEPS_FLOATING: readonly ToolId[] = ['select', 'lasso', 'wand', 'move'];
 
 export interface ToolOptions {
   /** Brush size 1-8 (pencil, eraser, line and shape outlines). */
@@ -40,6 +56,9 @@ export interface ToolOptions {
   ditherDensity: number;
   alphaLock: boolean;
   onlyExisting: boolean;
+  gradientKind: GradientKind;
+  /** Lasso: freehand path or polygon corners clicked one by one. */
+  lassoMode: 'free' | 'polygon';
 }
 
 /**
@@ -112,6 +131,8 @@ export class Editor {
     ditherDensity: 0.5,
     alphaLock: false,
     onlyExisting: false,
+    gradientKind: 'linear',
+    lassoMode: 'free',
   };
   symmetry: Symmetry;
   /** Selected pixels of the canvas (marquee), or null when nothing is selected. */
@@ -268,6 +289,14 @@ export class Editor {
 
   private afterStructureChange(): void {
     this.clampSelection();
+    // Canvas resized or image scaled (or undone): size-bound state starts over.
+    if (this.overlay.width !== this.project.width || this.overlay.height !== this.project.height) {
+      this.overlay = createCel(this.project.width, this.project.height);
+      this.selection = null;
+      this.selectionPreview = null;
+      this.symmetry = { ...this.symmetry, axisX2: this.project.width, axisY2: this.project.height };
+      this.emit('project');
+    }
     this.emit('structure');
     this.emit('pixels');
     this.emit('history');
@@ -306,7 +335,11 @@ export class Editor {
 
   setTool(tool: ToolId): void {
     // Selection tools keep floating pixels so they can still be moved.
-    if (tool !== 'select' && tool !== 'wand' && tool !== 'move') this.dropFloating();
+    if (!KEEPS_FLOATING.includes(tool)) this.dropFloating();
+    if (this.tool !== tool) {
+      this.selectionPreview = null;
+      this.emit('region');
+    }
     this.tool = tool;
     this.emit('tool');
   }

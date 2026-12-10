@@ -1,5 +1,5 @@
 /** Version of the pixproj format written by this library. */
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 export const MIN_CANVAS_SIZE = 1;
 export const MAX_CANVAS_SIZE = 512;
@@ -11,6 +11,19 @@ export interface Cel {
   data: Uint8ClampedArray;
 }
 
+/** How a layer mixes with the layers below it. Version 2 of the format. */
+export const BLEND_MODES = [
+  'normal',
+  'multiply',
+  'screen',
+  'overlay',
+  'lighten',
+  'darken',
+  'add',
+  'difference',
+] as const;
+export type BlendMode = (typeof BLEND_MODES)[number];
+
 export interface Layer {
   /** Short, stable id such as "l1". Used in PNG file names. */
   id: string;
@@ -19,6 +32,7 @@ export interface Layer {
   /** 0 to 1. */
   opacity: number;
   locked: boolean;
+  blendMode: BlendMode;
 }
 
 export interface Frame {

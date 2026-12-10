@@ -15,6 +15,8 @@ import { mountTimeline } from './ui/timeline';
 import { mountToolbar } from './ui/toolbar';
 import { mountToolOptions } from './ui/toolOptions';
 import { mountTopBar } from './ui/topBar';
+import { createImageDialog } from './ui/imageDialog';
+import { createTransformDialog } from './ui/transformDialog';
 import { fitViewport, stepZoom, zoomAt } from './viewport';
 
 function query<T extends HTMLElement>(selector: string): T {
@@ -100,17 +102,20 @@ const stepFrame = (direction: 1 | -1): void => {
 };
 
 new Renderer(canvas, editor);
+const imageDialog = createImageDialog(editor);
+const transformDialog = createTransformDialog(editor);
 mountTopBar(query('#topbar'), editor, {
   newProject: () => void actions.newProject(),
   open: () => void actions.open(),
   save: () => void actions.save(),
   zoom,
   fit,
+  image: imageDialog.open,
 });
 mountToolbar(query('#toolbar'), editor);
 mountColorPanel(query('#color-panel'), editor);
 mountPalettePanel(query('#palette-panel'), editor);
-mountToolOptions(query('#tool-options'), editor);
+mountToolOptions(query('#tool-options'), editor, transformDialog.open);
 mountLayersPanel(query('#layers-panel'), editor);
 const preview = mountPreviewWindow(query('.stage'), editor);
 mountTimeline(query('#timeline'), editor, player, preview.toggle);

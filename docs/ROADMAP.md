@@ -8,7 +8,7 @@ El detalle de cada fase está en `Prompts para Claude Code Editor de Pixel Art +
 | 1 | Editor base: lienzo, zoom, herramientas de dibujo, colores, historial, guardar/abrir | Hecha |
 | 2 | Capas, frames, timeline, reproducción con tags, onion skin, vista previa | Hecha |
 | 3 | Selección y varita, simetría, dithering, pixel perfect, bloqueo de alfa, paletas, reemplazo de color, rampas | Hecha |
-| 3b | Herramientas extra (ver abajo) | Siguiente |
+| 3b | Herramientas extra (ver abajo) | En curso: 3b-1 hecha, sigue 3b-2 |
 | 4 | Exportar e importar: PNG, spritesheet + JSON, GIF, secuencias | Pendiente |
 | 5 | PWA, interfaz táctil, gestos, autoguardado, rendimiento | Pendiente |
 | 6 | Skill de Claude Code | Pendiente |
@@ -17,20 +17,22 @@ El detalle de cada fase está en `Prompts para Claude Code Editor de Pixel Art +
 
 ## Fase 3b: herramientas extra
 
+Se divide en dos partes: 3b-1 (herramientas de dibujo, puntos 1 a 6 y 12) y 3b-2 (texto, pinceles, referencia, mosaico y video, puntos 7 a 11).
+
 Pedidas el 2026-12-09 para que el editor tenga un repertorio tan completo como un editor de pixel art profesional para móvil, con diseño propio:
 
-1. Degradado con dithering.
-2. Aclarar y oscurecer (sombreado sobre la paleta).
-3. Contorno automático (outline).
-4. Rotar en cualquier ángulo y escalar la selección.
-5. Cambiar el tamaño del lienzo y de la imagen.
-6. Lazo de selección.
+1. Degradado con dithering. Hecho en 3b-1.
+2. Aclarar y oscurecer (sombreado sobre la paleta). Hecho en 3b-1.
+3. Contorno automático (outline). Hecho en 3b-1.
+4. Rotar en cualquier ángulo y escalar la selección. Hecho en 3b-1.
+5. Cambiar el tamaño del lienzo y de la imagen. Hecho en 3b-1.
+6. Lazo de selección. Hecho en 3b-1.
 7. Texto con fuente pixel.
 8. Pinceles personalizados.
 9. Imagen de referencia.
 10. Modo mosaico (tiles).
 11. Exportar video.
-12. Modos de fusión de capas (implica un cambio de formato con migración).
+12. Modos de fusión de capas (implica un cambio de formato con migración). Hecho en 3b-1.
 
 ## Mejoras futuras
 

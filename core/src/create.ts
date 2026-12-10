@@ -28,7 +28,7 @@ export function createProject(options: NewProjectOptions): Project {
     height: options.height,
     fps,
     palette: [],
-    layers: [{ id: 'l1', name: 'Capa 1', visible: true, opacity: 1, locked: false }],
+    layers: [{ id: 'l1', name: 'Capa 1', visible: true, opacity: 1, locked: false, blendMode: 'normal' }],
     frames: [{ id: 0, duration: Math.round(1000 / fps), cels: { l1: createCel(options.width, options.height) } }],
     tags: [],
     metadata: {},

@@ -126,6 +126,10 @@ export function selectAllPixels(editor: Editor): void {
 
 /** Escape: drops floating pixels first; a second press clears the selection. */
 export function escapeSelection(editor: Editor): void {
-  if (editor.floating) editor.dropFloating();
+  if (editor.selectionPreview) {
+    // An unfinished lasso polygon.
+    editor.selectionPreview = null;
+    editor.emit('region');
+  } else if (editor.floating) editor.dropFloating();
   else editor.setSelection(null);
 }

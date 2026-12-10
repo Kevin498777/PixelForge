@@ -2,6 +2,7 @@ import {
   combineSelections,
   createCel,
   selectMagicWand,
+  selectPolygon,
   selectRect,
   type FloatingImage,
   type SelectionOp,
@@ -158,6 +159,104 @@ export function createMagicWandTool(): Tool {
     cancel(editor: Editor) {
       if (moving) mover.cancel(editor);
       moving = false;
+    },
+  };
+}
+
+/**
+ * Lasso. Freehand: drag around the area. Polygon: click each corner and
+ * click the first corner again (or the last one twice) to close it; Esc
+ * cancels. Shift adds, Alt subtracts; dragging inside the selection moves
+ * its pixels.
+ */
+export function createLassoTool(): Tool {
+  const mover = createSelectionMover('Mover selección');
+  let mode: 'idle' | 'free' | 'polygon' | 'move' = 'idle';
+  let points: [number, number][] = [];
+  let op: SelectionOp = 'replace';
+
+  const shape = (editor: Editor, extra?: ToolPointer) => {
+    const path: [number, number][] = extra ? [...points, [extra.x, extra.y]] : points;
+    return combineSelections(editor.selection, selectPolygon(editor.project.width, editor.project.height, path), op);
+  };
+  const preview = (editor: Editor, extra?: ToolPointer): void => {
+    editor.selectionPreview = shape(editor, extra);
+    editor.emit('region');
+  };
+  const finish = (editor: Editor): void => {
+    editor.setSelection(points.length > 0 ? shape(editor) : editor.selection);
+    editor.selectionPreview = null;
+    editor.emit('region');
+    points = [];
+    mode = 'idle';
+  };
+  const same = (a: [number, number] | undefined, p: ToolPointer): boolean =>
+    !!a && Math.abs(a[0] - p.x) <= 1 && Math.abs(a[1] - p.y) <= 1;
+
+  return {
+    id: 'lasso',
+    label: 'Lazo',
+    shortcut: 'Q',
+    begin(editor: Editor, pointer: ToolPointer) {
+      // Esc or another tool cleared the preview: the unfinished polygon is gone.
+      if (mode === 'polygon' && !editor.selectionPreview) {
+        points = [];
+        mode = 'idle';
+      }
+      if (mode === 'polygon') {
+        preview(editor, pointer);
+        return;
+      }
+      op = opFor(pointer);
+      if (op === 'replace' && onSelection(editor, pointer)) {
+        mode = 'move';
+        mover.begin(editor, pointer);
+        return;
+      }
+      editor.dropFloating();
+      points = [[pointer.x, pointer.y]];
+      mode = editor.options.lassoMode === 'polygon' ? 'polygon' : 'free';
+      preview(editor);
+    },
+    move(editor: Editor, pointer: ToolPointer) {
+      if (mode === 'move') mover.move(editor, pointer);
+      else if (mode === 'free') {
+        const last = points[points.length - 1];
+        if (last && last[0] === pointer.x && last[1] === pointer.y) return;
+        points.push([pointer.x, pointer.y]);
+        preview(editor);
+      } else if (mode === 'polygon') preview(editor, pointer);
+    },
+    end(editor: Editor, pointer: ToolPointer) {
+      if (mode === 'move') {
+        mover.end(editor, pointer);
+        mode = 'idle';
+      } else if (mode === 'free') {
+        this.move(editor, pointer);
+        // A plain click (no drag, no modifier) clears the selection, like the rectangle.
+        if (points.length === 1 && op === 'replace') points = [];
+        if (points.length === 0) editor.setSelection(null);
+        finish(editor);
+      } else if (mode === 'polygon') {
+        const closes = points.length >= 3 && (same(points[0], pointer) || same(points[points.length - 1], pointer));
+        if (closes) finish(editor);
+        else {
+          const last = points[points.length - 1];
+          if (points.length === 1 && last && last[0] === pointer.x && last[1] === pointer.y) {
+            preview(editor); // the first click: wait for the next corner
+          } else {
+            points.push([pointer.x, pointer.y]);
+            preview(editor);
+          }
+        }
+      }
+    },
+    cancel(editor: Editor) {
+      if (mode === 'move') mover.cancel(editor);
+      editor.selectionPreview = null;
+      editor.emit('region');
+      points = [];
+      mode = 'idle';
     },
   };
 }

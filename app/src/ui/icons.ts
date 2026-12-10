@@ -10,6 +10,15 @@ export const ICONS: Record<string, string> = {
   line: svg('<path d="M5 19L19 5"/>'),
   rect: svg('<rect x="4" y="6" width="16" height="12"/>'),
   ellipse: svg('<ellipse cx="12" cy="12" rx="8" ry="6"/>'),
+  gradient: svg(
+    '<rect x="4" y="4" width="16" height="16"/><path d="M8 4v16M12 4v16" stroke-dasharray="2 2"/><path d="M16 4v16" stroke-dasharray="1 3"/>',
+  ),
+  shade: svg('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/>'),
+  lasso: svg('<path d="M7 17c-3-2-4-5-2-8s8-5 12-3 4 6 0 8-8 2-9 0"/><path d="M8 14c-1 2 0 4 2 5"/>'),
+  transform: svg(
+    '<rect x="6" y="6" width="12" height="12" transform="rotate(15 12 12)"/><path d="M3 3l3 3M21 21l-3-3"/>',
+  ),
+  canvasSize: svg('<rect x="7" y="7" width="10" height="10"/><path d="M3 9V3h6M21 15v6h-6"/>'),
   move: svg('<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>'),
   undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>'),
   redo: svg('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/>'),

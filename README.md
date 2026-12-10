@@ -19,20 +19,25 @@ Estado: **Fase 1** (editor base: un frame y una capa).
 | Elipse (contorno o relleno) | O |
 | Mover (o lo seleccionado) | V |
 | Selección rectangular | M |
+| Lazo (a mano alzada o poligonal) | Q |
 | Varita mágica (tolerancia, contiguo o global) | W |
+| Degradado (lineal o radial, con trama) | D |
+| Aclarar y oscurecer (sobre la paleta) | S |
 
 - Clic izquierdo pinta con el color primario y clic derecho con el secundario. `X` los intercambia.
 - Tamaño del pincel: `[` y `]`, o el control de opciones (1 a 8 px).
 - Zoom: rueda del mouse, pellizco, botones o `+` y `-`. `0` ajusta a la pantalla.
 - Desplazar: espacio + arrastrar, botón central o dos dedos.
 - Deshacer `Ctrl+Z`, rehacer `Ctrl+Y` o `Ctrl+Shift+Z`. Nuevo `Ctrl+N`, abrir `Ctrl+O`, guardar `Ctrl+S`.
-- Capas (panel derecho): nueva, duplicar, borrar, subir y bajar, arrastrar por el asa para reordenar, ojo (visible), candado (bloqueada), opacidad, doble clic en el nombre para renombrar. Solo se pinta en la capa activa, y no si está oculta o bloqueada.
+- Capas (panel derecho): nueva, duplicar, borrar, subir y bajar, arrastrar por el asa para reordenar, ojo (visible), candado (bloqueada), opacidad, modo de fusión (normal, multiplicar, pantalla, superponer, aclarar, oscurecer, suma, diferencia), doble clic en el nombre para renombrar. Solo se pinta en la capa activa, y no si está oculta o bloqueada.
 - Línea de tiempo (abajo): una fila por capa y una columna por frame. Clic en una celda elige capa y frame; `Mayús`+clic elige un rango de frames. Botones para nuevo, duplicar, borrar y mover frames, duración por frame (ms) y FPS global.
 - Reproducción: `Enter` reproduce o pausa. `,` y `.` van al frame anterior y siguiente. Bucle, ida y vuelta (ping-pong) y tags: elige frames con `Mayús`+clic, crea el tag y elígelo en la lista o en su barra para reproducir solo esa parte.
 - Onion skin: frames anteriores en rojo y siguientes en azul, con cantidad y opacidad ajustables. Vista previa flotante a tamaño real y escalada, se mueve arrastrando su barra.
 - Todo (capas, frames, tags, propiedades) se puede deshacer.
 - Opciones de pintura (panel derecho, según la herramienta): simetría izquierda-derecha, arriba-abajo o ambas con ejes movibles; trama de tablero o Bayer 2x2/4x4 con densidad; pixel perfect para el lápiz de 1 px; bloquear alfa y pintar solo sobre píxeles existentes. Si hay una selección, solo se pinta dentro de ella.
-- Selección: arrastra para seleccionar, `Mayús` suma y `Alt` resta. Arrastra dentro de la selección para mover los píxeles; quedan flotando hasta soltarlos con `Esc` o al hacer otra cosa. Copiar `Ctrl+C`, cortar `Ctrl+X`, pegar `Ctrl+V` (también en otro frame o capa), borrar `Supr`, seleccionar todo `Ctrl+A`, quitar la selección `Ctrl+D` o `Esc`. Botones para voltear horizontal y vertical y rotar 90°; sin selección afectan a toda la capa.
+- Selección: arrastra para seleccionar, `Mayús` suma y `Alt` resta. Arrastra dentro de la selección para mover los píxeles; quedan flotando hasta soltarlos con `Esc` o al hacer otra cosa. Copiar `Ctrl+C`, cortar `Ctrl+X`, pegar `Ctrl+V` (también en otro frame o capa), borrar `Supr`, seleccionar todo `Ctrl+A`, quitar la selección `Ctrl+D` o `Esc`. Botones para voltear horizontal y vertical, rotar 90° y transformar (rotar en cualquier ángulo y escalar, con vista previa y algoritmo RotSprite o vecino más cercano); sin selección afectan a toda la capa. En el lazo poligonal se hace clic en cada esquina y otra vez en la primera para cerrar.
+- Degradado: arrastra del color primario al secundario (clic derecho, al revés). Con trama mezcla los dos colores sin crear otros. Aclarar y oscurecer: clic izquierdo aclara y derecho oscurece, pasando cada píxel al color vecino de su rampa en la paleta.
+- Imagen (botón junto a Guardar): cambiar el tamaño del lienzo con ancla de 9 posiciones, escalar la imagen (x2, x3, x4, 1/2, 1/3, 1/4) y agregar un contorno de 1 px con el color primario, por fuera o por dentro y en 4 u 8 direcciones. Afecta a todas las capas y frames (el contorno, solo a la capa activa) y se puede deshacer.
 - Paleta: el proyecto guarda su paleta (los proyectos nuevos empiezan con PICO-8). Carga PICO-8, Sweetie 16, Endesga 32, ARNE 16 o tus paletas guardadas en el navegador; agrega el color primario, quita, reordena arrastrando, extrae los colores de la imagen, importa y exporta `.gpl` y `.hex`. Reemplazar cambia el color elegido por el primario en la paleta y, si quieres, en todo el dibujo (o solo en la capa activa), en un solo paso de deshacer.
 - Rampa: tonos más oscuros y más claros del color primario (1 a 4 por lado, con variación de matiz opcional). Clic en un tono para usarlo; "Agregar a la paleta" los suma.
 - Guardar y abrir: en Chrome y Edge se elige una carpeta pixproj del disco. En otros navegadores se descarga y se importa un `.zip`.

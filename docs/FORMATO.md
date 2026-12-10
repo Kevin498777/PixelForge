@@ -22,15 +22,15 @@ MiSprite/
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "name": "Caballero",
   "width": 32,
   "height": 32,
   "fps": 12,
   "palette": ["#1A1C2CFF", "#5D275DFF", "#00000000"],
   "layers": [
-    { "id": "l1", "name": "Cuerpo", "visible": true, "opacity": 1, "locked": false },
-    { "id": "l2", "name": "Espada", "visible": true, "opacity": 0.8, "locked": false }
+    { "id": "l1", "name": "Cuerpo", "visible": true, "opacity": 1, "locked": false, "blendMode": "normal" },
+    { "id": "l2", "name": "Espada", "visible": true, "opacity": 0.8, "locked": false, "blendMode": "multiply" }
   ],
   "frames": [
     {
@@ -49,7 +49,7 @@ MiSprite/
 
 | Campo | Tipo | Reglas |
 |---|---|---|
-| `version` | número | Versión del formato. Hoy es `1`. |
+| `version` | número | Versión del formato. Hoy es `2`. Se aceptan `1` y `2`; los de la versión 1 se migran al abrir (ver Cambios de versión). |
 | `name` | texto | No vacío. |
 | `width`, `height` | entero | Tamaño del lienzo en píxeles, de 1 a 512. |
 | `fps` | número | Velocidad por defecto de la animación. Mayor que 0. |
@@ -68,6 +68,7 @@ MiSprite/
 | `visible` | booleano | |
 | `opacity` | número | De 0 a 1. |
 | `locked` | booleano | |
+| `blendMode` | texto | Desde la versión 2. Cómo se mezcla con las capas de abajo: `normal`, `multiply` (multiplicar), `screen` (pantalla), `overlay` (superponer), `lighten` (aclarar), `darken` (oscurecer), `add` (suma) o `difference` (diferencia). Fórmulas de W3C Compositing and Blending, sobre alfa no premultiplicado; donde abajo es transparente, el color de la capa queda igual. |
 
 ### Frame (`frames[]`)
 
@@ -123,6 +124,13 @@ Se rechaza: JSON mal formado, campos que faltan o con el tipo incorrecto, colore
 | `createPainter`, `withSymmetry`, `mirrorPoints`, `ditherAllows`, `maskedColor`, `PixelPerfect` | todos | Filtros de pintura: simetría, tramas, bloqueo de alfa, solo píxeles existentes y pixel perfect. |
 | `selectRect`, `selectMagicWand`, `combineSelections`, `extractSelection`, `flipFloating`, `rotateFloating`, `floatingWrites` | todos | Selecciones (máscara del tamaño del lienzo) y píxeles flotantes para mover, pegar, voltear y rotar. |
 | `parseGpl`/`toGpl`, `parseHexPalette`/`toHexPalette`, `PRESET_PALETTES` | todos | Paletas `.gpl` (GIMP, sin alfa) y `.hex` (Lospec, `RRGGBB` o `RRGGBBAA` por línea), y paletas predefinidas. |
+| `blendOver(target, source, opacity, mode)`, `BLEND_MODES` | todos | Mezcla de una capa sobre otra con su modo de fusión (lo usa `compositeFrame`). |
+| `gradientT`, `gradientUsesSecond`, `ditherThreshold` | todos | Degradado lineal o radial entre dos colores con trama, sin colores nuevos. |
+| `shadeColor(color, palette, direction)` | todos | Color vecino más claro u oscuro dentro de la rampa de la paleta (mismo matiz, o grises). |
+| `outlineIndices(cel, { outside, diagonal }, mask?)` | todos | Píxeles de un contorno de 1 px por fuera o por dentro, en 4 u 8 direcciones. |
+| `selectPolygon(width, height, points)` | todos | Lazo: polígono o trazo a mano alzada, con sus bordes. |
+| `transformFloating(f, { angle, scaleX, scaleY, algorithm })`, `scaleNearest`, `scale2x` | todos | Rotar en cualquier ángulo y escalar píxeles flotantes con vecino más cercano o RotSprite (Scale2x x3 y muestreo). |
+| `resizeCanvas(project, w, h, anchor)`, `scaleImage(project, factor)` | todos | Cambiar el tamaño del lienzo con ancla de 9 posiciones, y escalar la imagen por un entero (`2` duplica, `-2` reduce a la mitad). Afectan a todas las capas y frames; se aplican con `redo()`. |
 | `extractPalette`, `setPalette`, `replaceColor`, `colorRamp` | todos | Colores usados en la imagen, cambiar la paleta del proyecto, reemplazar un color en todo el proyecto o una capa, rampas de tonos. |
 | `loadProject(dir)` / `saveProject(dir, project)` | Node (`@pixelforge/core/node`) | Leer y escribir la carpeta en disco. `saveProject` no borra archivos ni hace respaldos: eso le corresponde a quien lo llama. |
 
@@ -140,3 +148,8 @@ Para navegadores sin acceso a carpetas, y para pasar proyectos entre dispositivo
 ## Cambios de versión
 
 Si el formato cambia: se actualiza este documento, se sube `version` y se agrega una migración automática desde las versiones anteriores. Un proyecto antiguo nunca debe perder datos al abrirse.
+
+| Versión | Cambio | Migración |
+|---|---|---|
+| 1 | Formato inicial. | |
+| 2 | Las capas tienen `blendMode` (2026-12-10, Fase 3b). | Las capas sin `blendMode` quedan en `normal`, que es como se veían. Al guardar se escribe la versión 2. |

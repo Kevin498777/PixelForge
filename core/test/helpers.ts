@@ -4,7 +4,14 @@ import { createCel, createProject, setPixel, type Project } from '../src';
 export function sampleProject(): Project {
   const project = createProject({ name: 'Prueba', width: 4, height: 3, fps: 8 });
   project.palette = ['#FF0000FF', '#00FF0080', '#00000000'];
-  project.layers.push({ id: 'l2', name: 'Contorno', visible: false, opacity: 0.5, locked: true });
+  project.layers.push({
+    id: 'l2',
+    name: 'Contorno',
+    visible: false,
+    opacity: 0.5,
+    locked: true,
+    blendMode: 'multiply',
+  });
 
   const base = project.frames[0]!;
   setPixel(base.cels['l1']!, 0, 0, { r: 255, g: 0, b: 0, a: 255 });

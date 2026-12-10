@@ -1,4 +1,4 @@
-import { compositeFrame, type Cel, type FloatingImage, type Selection } from '@pixelforge/core';
+import { compositeFrame, type BlendMode, type Cel, type FloatingImage, type Selection } from '@pixelforge/core';
 import type { ChangeKind, Editor } from '../editor';
 import { GRID_MIN_ZOOM } from '../viewport';
 
@@ -10,6 +10,22 @@ const CHECKER_SIZE = 8;
 const ONION_BEFORE_TINT = 'rgba(255, 60, 60, 0.55)';
 const ONION_AFTER_TINT = 'rgba(60, 120, 255, 0.55)';
 const SYMMETRY_COLOR = 'rgba(255, 170, 40, 0.85)';
+
+/**
+ * Canvas equivalents of the layer blend modes. They follow the same W3C
+ * formulas as compositeFrame in /core; "add" uses "lighter", which matches it
+ * on opaque pixels.
+ */
+const COMPOSITE: Record<BlendMode, GlobalCompositeOperation> = {
+  normal: 'source-over',
+  multiply: 'multiply',
+  screen: 'screen',
+  overlay: 'overlay',
+  lighten: 'lighten',
+  darken: 'darken',
+  add: 'lighter',
+  difference: 'difference',
+};
 
 /**
  * Outline of a selection mask as unit segments between selected and
@@ -35,7 +51,7 @@ export function selectionEdges(selection: Selection): Float32Array {
 /** A project-sized canvas kept in sync with a cel, reusing one ImageData. */
 export class CelSurface {
   readonly canvas = document.createElement('canvas');
-  private readonly ctx: CanvasRenderingContext2D;
+  readonly context: CanvasRenderingContext2D;
   private readonly image: ImageData;
 
   constructor(width: number, height: number) {
@@ -43,7 +59,7 @@ export class CelSurface {
     this.canvas.height = height;
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D no disponible');
-    this.ctx = ctx;
+    this.context = ctx;
     this.image = ctx.createImageData(width, height);
   }
 
@@ -51,17 +67,17 @@ export class CelSurface {
   upload(cel: Cel | null): void {
     if (cel) this.image.data.set(cel.data);
     else this.image.data.fill(0);
-    this.ctx.putImageData(this.image, 0, 0);
+    this.context.putImageData(this.image, 0, 0);
   }
 
   /** Draws the composite and paints a translucent tint over its opaque pixels (onion skin). */
   uploadTinted(cel: Cel, tint: string): void {
     this.upload(cel);
-    this.ctx.save();
-    this.ctx.globalCompositeOperation = 'source-atop';
-    this.ctx.fillStyle = tint;
-    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    this.ctx.restore();
+    this.context.save();
+    this.context.globalCompositeOperation = 'source-atop';
+    this.context.fillStyle = tint;
+    this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.context.restore();
   }
 }
 
@@ -74,6 +90,8 @@ export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private layers = new Map<string, CelSurface>();
   private overlaySurface: CelSurface;
+  /** Layers composited at image size on a transparent canvas, so blend modes never mix with the checkerboard. */
+  private stack: CelSurface;
   /** Tinted composites of neighbor frames, keyed "index:before|after". */
   private onionCache = new Map<string, CelSurface>();
   private checker: CanvasPattern | null = null;
@@ -93,6 +111,7 @@ export class Renderer {
     if (!ctx) throw new Error('Canvas 2D no disponible');
     this.ctx = ctx;
     this.overlaySurface = new CelSurface(editor.project.width, editor.project.height);
+    this.stack = new CelSurface(editor.project.width, editor.project.height);
     editor.subscribe((kind) => this.onChange(kind));
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
@@ -103,6 +122,7 @@ export class Renderer {
       this.layers.clear();
       this.onionCache.clear();
       this.overlaySurface = new CelSurface(this.editor.project.width, this.editor.project.height);
+      this.stack = new CelSurface(this.editor.project.width, this.editor.project.height);
     }
     if (kind === 'pixels') this.dirtyActive = true;
     if (kind === 'project' || kind === 'structure' || kind === 'selection') this.dirtyAll = true;
@@ -225,16 +245,9 @@ export class Renderer {
     ctx.rect(x, y, width, height);
     ctx.clip();
     this.drawOnion(x, y, width, height);
-    for (const layer of editor.project.layers) {
-      if (!layer.visible) continue;
-      const surface = this.layers.get(layer.id);
-      if (!surface) continue;
-      const offset = layer.id === editor.activeLayerId ? editor.moveOffset : null;
-      ctx.globalAlpha = layer.opacity;
-      ctx.drawImage(surface.canvas, x + (offset?.dx ?? 0) * zoom, y + (offset?.dy ?? 0) * zoom, width, height);
-      if (layer.id === editor.activeLayerId) this.drawFloating(x, y, zoom);
-    }
+    this.composeStack();
     ctx.globalAlpha = 1;
+    ctx.drawImage(this.stack.canvas, x, y, width, height);
     if (editor.overlayActive) ctx.drawImage(this.overlaySurface.canvas, x, y, width, height);
     ctx.restore();
 
@@ -247,8 +260,31 @@ export class Renderer {
     ctx.strokeRect(x - 0.5, y - 0.5, width + 1, height + 1);
   }
 
-  /** Floating pixels (moved selection, paste) over the active layer, with its opacity. */
-  private drawFloating(x: number, y: number, zoom: number): void {
+  /** Visible layers, bottom to top, with opacity and blend mode, at image size. */
+  private composeStack(): void {
+    const { editor } = this;
+    const sctx = this.stack.context;
+    sctx.save();
+    sctx.clearRect(0, 0, editor.project.width, editor.project.height);
+    for (const layer of editor.project.layers) {
+      if (!layer.visible) continue;
+      const surface = this.layers.get(layer.id);
+      if (!surface) continue;
+      sctx.globalAlpha = layer.opacity;
+      sctx.globalCompositeOperation = COMPOSITE[layer.blendMode];
+      if (layer.id === editor.activeLayerId) {
+        const offset = editor.moveOffset;
+        sctx.drawImage(surface.canvas, offset?.dx ?? 0, offset?.dy ?? 0);
+        this.drawFloating(sctx);
+      } else {
+        sctx.drawImage(surface.canvas, 0, 0);
+      }
+    }
+    sctx.restore();
+  }
+
+  /** Floating pixels (moved selection, paste) over the active layer, with its opacity and mode. */
+  private drawFloating(target: CanvasRenderingContext2D): void {
     const floating = this.editor.floating?.image;
     if (!floating) return;
     if (this.floatingCache?.image !== floating) {
@@ -261,14 +297,7 @@ export class Renderer {
       surface.upload(masked);
       this.floatingCache = { image: floating, surface };
     }
-    const { image } = floating;
-    this.ctx.drawImage(
-      this.floatingCache.surface.canvas,
-      x + floating.x * zoom,
-      y + floating.y * zoom,
-      image.width * zoom,
-      image.height * zoom,
-    );
+    target.drawImage(this.floatingCache.surface.canvas, floating.x, floating.y);
   }
 
   /** Dashed black-and-white outline ("marching ants", static) around the selection. */

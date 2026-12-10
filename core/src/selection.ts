@@ -1,4 +1,5 @@
 import { floodFillIndices, type FillOptions } from './draw/fill';
+import { plotLine } from './draw/line';
 import type { Cel } from './model';
 import { createCel, readPacked, writePacked } from './pixels';
 
@@ -41,6 +42,38 @@ export function selectAll(width: number, height: number): Selection {
 export function selectMagicWand(cel: Cel, x: number, y: number, options: FillOptions): Selection {
   const selection = emptySelection(cel.width, cel.height);
   for (const index of floodFillIndices(cel, x, y, options)) selection.mask[index] = 1;
+  return selection;
+}
+
+/**
+ * Lasso: pixels inside the closed polygon through `points` (pixel
+ * coordinates, freehand path or polygon corners) plus the pixels on its
+ * edges, so thin shapes are never empty.
+ */
+export function selectPolygon(width: number, height: number, points: readonly [number, number][]): Selection {
+  const selection = emptySelection(width, height);
+  const set = (x: number, y: number): void => {
+    if (x >= 0 && y >= 0 && x < width && y < height) selection.mask[y * width + x] = 1;
+  };
+  if (points.length === 0) return selection;
+  // Edges, closing back to the first point.
+  points.forEach(([x, y], i) => {
+    const [nx, ny] = points[(i + 1) % points.length] ?? [x, y];
+    plotLine(x, y, nx, ny, set);
+  });
+  // Interior: even-odd scanline at pixel centers (vertices are pixel centers too).
+  for (let y = 0; y < height; y++) {
+    const xs: number[] = [];
+    points.forEach(([ax, ay], i) => {
+      const [bx, by] = points[(i + 1) % points.length] ?? [ax, ay];
+      if (ay === by || y < Math.min(ay, by) || y >= Math.max(ay, by)) return;
+      xs.push(ax + ((y - ay) * (bx - ax)) / (by - ay));
+    });
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      for (let x = Math.ceil(xs[k] ?? 0); x <= Math.floor(xs[k + 1] ?? -1); x++) set(x, y);
+    }
+  }
   return selection;
 }
 

@@ -13,7 +13,7 @@ import {
 describe('compositeFrame', () => {
   function twoLayers() {
     const project = createProject({ name: 'c', width: 2, height: 1 });
-    project.layers.push({ id: 'l2', name: 'arriba', visible: true, opacity: 1, locked: false });
+    project.layers.push({ id: 'l2', name: 'arriba', visible: true, opacity: 1, locked: false, blendMode: 'normal' });
     const bottom = project.frames[0]!.cels['l1']!;
     const top = createCel(2, 1);
     project.frames[0]!.cels['l2'] = top;

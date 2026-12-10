@@ -1,6 +1,8 @@
 import type { ToolId } from '../editor';
 import { createPencil } from './pencil';
-import { createMagicWandTool, createRectSelectTool } from './selection';
+import { createGradientTool } from './gradient';
+import { createLassoTool, createMagicWandTool, createRectSelectTool } from './selection';
+import { createShadeTool } from './shade';
 import { createShapeTool } from './shapes';
 import { createEyedropperTool, createFillTool, createMoveTool } from './simple';
 import type { Tool } from './tool';
@@ -14,8 +16,11 @@ export const TOOLS: readonly Tool[] = [
   createShapeTool('line'),
   createShapeTool('rect'),
   createShapeTool('ellipse'),
+  createGradientTool(),
+  createShadeTool(),
   createMoveTool(),
   createRectSelectTool(),
+  createLassoTool(),
   createMagicWandTool(),
 ];
 

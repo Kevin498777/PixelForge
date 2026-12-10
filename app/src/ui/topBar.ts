@@ -8,6 +8,7 @@ export interface TopBarActions {
   save: () => void;
   zoom: (direction: 1 | -1) => void;
   fit: () => void;
+  image: () => void;
 }
 
 /** File actions, undo/redo, zoom and grid toggle, plus the project title. */
@@ -31,6 +32,7 @@ export function mountTopBar(container: HTMLElement, editor: Editor, actions: Top
     textButton('Nuevo', 'Ctrl+N', actions.newProject),
     textButton('Abrir', 'Ctrl+O', actions.open),
     textButton('Guardar', 'Ctrl+S', actions.save),
+    iconButton('Imagen: tamaño del lienzo, escalar y contorno', null, ICONS['canvasSize'] ?? '', actions.image),
     el('span', { class: 'separator' }),
     undo,
     redo,

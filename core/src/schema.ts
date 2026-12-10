@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FORMAT_VERSION, MAX_CANVAS_SIZE, MIN_CANVAS_SIZE } from './model';
+import { BLEND_MODES, FORMAT_VERSION, MAX_CANVAS_SIZE, MIN_CANVAS_SIZE, type BlendMode } from './model';
 import { celPath } from './paths';
 
 /** Largest project.json accepted, to avoid freezing on huge or hostile files. */
@@ -19,6 +19,10 @@ const layerSchema = z.object({
   visible: z.boolean(),
   opacity: z.number().min(0, 'la opacidad va de 0 a 1').max(1, 'la opacidad va de 0 a 1'),
   locked: z.boolean(),
+  // Added in version 2. Version 1 files have none and open as "normal".
+  blendMode: z
+    .enum(BLEND_MODES, { message: `el modo de fusión debe ser uno de: ${BLEND_MODES.join(', ')}` })
+    .optional(),
 });
 
 const frameSchema = z.object({
@@ -36,7 +40,7 @@ const tagSchema = z.object({
 
 export const projectFileSchema = z
   .object({
-    version: z.literal(FORMAT_VERSION),
+    version: z.union([z.literal(1), z.literal(FORMAT_VERSION)], { message: 'versión del formato no reconocida' }),
     name: z.string().min(1, 'el nombre no puede estar vacío'),
     width: canvasSizeSchema,
     height: canvasSizeSchema,
@@ -100,8 +104,26 @@ export const projectFileSchema = z
     });
   });
 
-/** project.json as stored on disk: cels point to PNG paths. */
-export type ProjectFile = z.infer<typeof projectFileSchema>;
+type ParsedProjectFile = z.infer<typeof projectFileSchema>;
+
+/**
+ * project.json in the current version (older files are migrated on read):
+ * cels point to PNG paths.
+ */
+export type ProjectFile = Omit<ParsedProjectFile, 'version' | 'layers'> & {
+  version: typeof FORMAT_VERSION;
+  layers: (ParsedProjectFile['layers'][number] & { blendMode: BlendMode })[];
+};
+
+/** Brings a validated file of any supported version to the current one, without losing data. */
+function migrate(file: ParsedProjectFile): ProjectFile {
+  // 1 -> 2: layers gain a blend mode; "normal" is how version 1 drew them.
+  return {
+    ...file,
+    version: FORMAT_VERSION,
+    layers: file.layers.map((layer) => ({ ...layer, blendMode: layer.blendMode ?? 'normal' })),
+  };
+}
 
 /** Thrown when a project or its files do not follow the pixproj format. */
 export class ProjectValidationError extends Error {
@@ -133,7 +155,7 @@ export function validateProjectJson(value: unknown): ProjectFile {
   if (!result.success) {
     throw new ProjectValidationError(result.error.issues.map((i) => `${formatPath(i.path)}: ${i.message}`));
   }
-  return result.data;
+  return migrate(result.data);
 }
 
 /** Parses the text of project.json and validates it. */
