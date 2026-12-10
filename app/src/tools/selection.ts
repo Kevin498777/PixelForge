@@ -127,6 +127,7 @@ export function createRectSelectTool(): Tool {
 export function createMagicWandTool(): Tool {
   const mover = createSelectionMover('Mover selección');
   let moving = false;
+  let pending: ToolPointer | null = null;
   return {
     id: 'wand',
     label: 'Varita mágica',
@@ -134,20 +135,9 @@ export function createMagicWandTool(): Tool {
     begin(editor: Editor, pointer: ToolPointer) {
       const op = opFor(pointer);
       moving = op === 'replace' && onSelection(editor, pointer);
-      if (moving) {
-        mover.begin(editor, pointer);
-        return;
-      }
-      editor.dropFloating();
-      const { width, height } = editor.project;
-      if (pointer.x < 0 || pointer.y < 0 || pointer.x >= width || pointer.y >= height) {
-        if (op === 'replace') editor.setSelection(null);
-        return;
-      }
-      const cel = editor.activeCel ?? createCel(width, height);
-      const { tolerance, contiguous } = editor.options;
-      const picked = selectMagicWand(cel, pointer.x, pointer.y, { tolerance, contiguous });
-      editor.setSelection(combineSelections(editor.selection, picked, op));
+      if (moving) mover.begin(editor, pointer);
+      // Selecting waits for the release, so a second finger (pinch) can call it off.
+      else pending = pointer;
     },
     move(editor: Editor, pointer: ToolPointer) {
       if (moving) mover.move(editor, pointer);
@@ -155,12 +145,29 @@ export function createMagicWandTool(): Tool {
     end(editor: Editor, pointer: ToolPointer) {
       if (moving) mover.end(editor, pointer);
       moving = false;
+      if (pending) select(editor, pending);
+      pending = null;
     },
     cancel(editor: Editor) {
       if (moving) mover.cancel(editor);
       moving = false;
+      pending = null;
     },
   };
+
+  function select(editor: Editor, pointer: ToolPointer): void {
+    const op = opFor(pointer);
+    editor.dropFloating();
+    const { width, height } = editor.project;
+    if (pointer.x < 0 || pointer.y < 0 || pointer.x >= width || pointer.y >= height) {
+      if (op === 'replace') editor.setSelection(null);
+      return;
+    }
+    const cel = editor.activeCel ?? createCel(width, height);
+    const { tolerance, contiguous } = editor.options;
+    const picked = selectMagicWand(cel, pointer.x, pointer.y, { tolerance, contiguous });
+    editor.setSelection(combineSelections(editor.selection, picked, op));
+  }
 }
 
 /**

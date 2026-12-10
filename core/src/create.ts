@@ -21,6 +21,7 @@ export function createProject(options: NewProjectOptions): Project {
   assertCanvasSize('width', options.width);
   assertCanvasSize('height', options.height);
   const fps = options.fps ?? DEFAULT_FPS;
+  if (!(fps > 0) || !Number.isFinite(fps)) throw new RangeError('Los fps deben ser mayores que 0');
   return {
     version: FORMAT_VERSION,
     name: options.name,

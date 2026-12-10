@@ -7331,7 +7331,10 @@ function duplicateFrame(project, index) {
 	const frames = [...project.frames];
 	frames.splice(index + 1, 0, frame);
 	return {
-		command: framesCommand("Duplicar frame", project, frames, tagsAfterInsert(project.tags, index + 1)),
+		command: framesCommand("Duplicar frame", project, frames, tagsAfterInsert(project.tags, index + 1).map((tag, i) => project.tags[i]?.to === index ? {
+			...tag,
+			to: tag.to + 1
+		} : tag)),
 		frame
 	};
 }

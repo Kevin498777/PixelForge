@@ -77,8 +77,12 @@ export function duplicateFrame(project: Project, index: number): { command: Comm
   const frame: Frame = { id: nextFrameId(project), duration: source.duration, cels };
   const frames = [...project.frames];
   frames.splice(index + 1, 0, frame);
+  // A copy of a tag's last frame belongs to that tag too, as with any frame inside it.
+  const tags = tagsAfterInsert(project.tags, index + 1).map((tag, i) =>
+    project.tags[i]?.to === index ? { ...tag, to: tag.to + 1 } : tag,
+  );
   return {
-    command: framesCommand('Duplicar frame', project, frames, tagsAfterInsert(project.tags, index + 1)),
+    command: framesCommand('Duplicar frame', project, frames, tags),
     frame,
   };
 }

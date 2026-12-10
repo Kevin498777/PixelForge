@@ -18,11 +18,20 @@ import { paintColor, recorderTarget, type Tool, type ToolPointer } from './tool'
  * inside the selection if there is one, with dithering and the alpha masks.
  */
 export function createFillTool(): Tool {
+  let pending: ToolPointer | null = null;
   return {
     id: 'fill',
     label: 'Balde de relleno',
     shortcut: 'G',
-    begin(editor: Editor, pointer: ToolPointer) {
+    // Applied on release, so a second finger (pinch or two-finger undo) can still call it off.
+    begin(_editor: Editor, pointer: ToolPointer) {
+      pending = pointer;
+    },
+    move() {},
+    end(editor: Editor) {
+      const pointer = pending;
+      pending = null;
+      if (!pointer) return;
       const cel = editor.editableCel();
       if (!cel) return;
       const { tolerance, contiguous } = editor.options;
@@ -35,9 +44,9 @@ export function createFillTool(): Tool {
       editor.commit(recorder.commit('Relleno'));
       editor.emit('pixels');
     },
-    move() {},
-    end() {},
-    cancel() {},
+    cancel() {
+      pending = null;
+    },
   };
 }
 
@@ -48,6 +57,7 @@ export function createFillTool(): Tool {
 export function createEyedropperTool(): Tool {
   // Composited once per press: dragging only reads pixels.
   let seen: Cel | null = null;
+  let before: { slot: ToolPointer['slot']; color: number } | null = null;
   const pick = (editor: Editor, pointer: ToolPointer): void => {
     const pixel = seen && getPixel(seen, pointer.x, pointer.y);
     if (pixel) editor.setColor(pointer.slot, packRgba(pixel));
@@ -58,14 +68,19 @@ export function createEyedropperTool(): Tool {
     shortcut: 'I',
     begin(editor: Editor, pointer: ToolPointer) {
       seen = compositeFrame(editor.project, editor.frameIndex);
+      before = { slot: pointer.slot, color: editor.colorFor(pointer.slot) };
       pick(editor, pointer);
     },
     move: pick,
     end() {
       seen = null;
+      before = null;
     },
-    cancel() {
+    cancel(editor: Editor) {
+      // A second finger turned the touch into a pinch: keep the color there was.
+      if (before) editor.setColor(before.slot, before.color);
       seen = null;
+      before = null;
     },
   };
 }
