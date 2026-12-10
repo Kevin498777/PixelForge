@@ -622,3 +622,39 @@ select {
 .preview-body canvas {
   image-rendering: pixelated;
 }
+
+/* Palette manager */
+.swatch.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.swatch.dragging {
+  opacity: 0.5;
+}
+
+.swatch.drop-target {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.ramp {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(26px, 1fr));
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.ramp .swatch {
+  height: 32px;
+}
+
+.check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.panel .option-row select {
+  flex: 1;
+  min-width: 0;
+}

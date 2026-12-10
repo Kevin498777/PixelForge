@@ -1,5 +1,6 @@
 import type { ToolId } from '../editor';
 import { createPencil } from './pencil';
+import { createMagicWandTool, createRectSelectTool } from './selection';
 import { createShapeTool } from './shapes';
 import { createEyedropperTool, createFillTool, createMoveTool } from './simple';
 import type { Tool } from './tool';
@@ -14,6 +15,8 @@ export const TOOLS: readonly Tool[] = [
   createShapeTool('rect'),
   createShapeTool('ellipse'),
   createMoveTool(),
+  createRectSelectTool(),
+  createMagicWandTool(),
 ];
 
 export function getTool(id: ToolId): Tool {

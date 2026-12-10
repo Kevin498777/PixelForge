@@ -16,23 +16,3 @@ export function parseHexInput(text: string, currentAlpha: number): PackedColor |
   if (!/^[0-9a-f]{8}$/i.test(hex)) return null;
   return hexToPacked(`#${hex}`);
 }
-
-/** Default quick palette: 16 general-purpose colors for sketching. */
-export const QUICK_PALETTE = [
-  '#000000FF',
-  '#FFFFFFFF',
-  '#6B6B78FF',
-  '#B4B4C0FF',
-  '#7A1F2BFF',
-  '#D9393BFF',
-  '#F08A3CFF',
-  '#F5D547FF',
-  '#2E7D3AFF',
-  '#7CC45BFF',
-  '#1F5FA8FF',
-  '#5AB4E5FF',
-  '#5B3A8EFF',
-  '#C266C9FF',
-  '#7A4E2FFF',
-  '#E8B48AFF',
-] as const;

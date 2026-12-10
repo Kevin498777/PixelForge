@@ -52,6 +52,17 @@ export class PixelRecorder {
     writePacked(this.cel, index, color);
   }
 
+  /** Color the pixel had before this stroke touched it. */
+  original(index: number): PackedColor {
+    return this.before.get(index) ?? readPacked(this.cel, index);
+  }
+
+  /** Puts one pixel back to its color before the stroke (pixel perfect removes corners this way). */
+  restore(index: number): void {
+    const color = this.before.get(index);
+    if (color !== undefined) writePacked(this.cel, index, color);
+  }
+
   /** Restores every touched pixel, e.g. when a stroke turns into a two-finger gesture. */
   cancel(): void {
     for (const [index, color] of this.before) writePacked(this.cel, index, color);

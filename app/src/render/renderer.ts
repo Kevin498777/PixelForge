@@ -1,4 +1,4 @@
-import { compositeFrame, type Cel } from '@pixelforge/core';
+import { compositeFrame, type Cel, type FloatingImage, type Selection } from '@pixelforge/core';
 import type { ChangeKind, Editor } from '../editor';
 import { GRID_MIN_ZOOM } from '../viewport';
 
@@ -9,6 +9,28 @@ const CHECKER_DARK = '#44464e';
 const CHECKER_SIZE = 8;
 const ONION_BEFORE_TINT = 'rgba(255, 60, 60, 0.55)';
 const ONION_AFTER_TINT = 'rgba(60, 120, 255, 0.55)';
+const SYMMETRY_COLOR = 'rgba(255, 170, 40, 0.85)';
+
+/**
+ * Outline of a selection mask as unit segments between selected and
+ * unselected pixels: x1, y1, x2, y2 in image pixels, four numbers each.
+ */
+export function selectionEdges(selection: Selection): Float32Array {
+  const { width, height, mask } = selection;
+  const out: number[] = [];
+  const at = (x: number, y: number): boolean =>
+    x >= 0 && y >= 0 && x < width && y < height && mask[y * width + x] === 1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!at(x, y)) continue;
+      if (!at(x, y - 1)) out.push(x, y, x + 1, y);
+      if (!at(x, y + 1)) out.push(x, y + 1, x + 1, y + 1);
+      if (!at(x - 1, y)) out.push(x, y, x, y + 1);
+      if (!at(x + 1, y)) out.push(x + 1, y, x + 1, y + 1);
+    }
+  }
+  return Float32Array.from(out);
+}
 
 /** A project-sized canvas kept in sync with a cel, reusing one ImageData. */
 export class CelSurface {
@@ -55,6 +77,10 @@ export class Renderer {
   /** Tinted composites of neighbor frames, keyed "index:before|after". */
   private onionCache = new Map<string, CelSurface>();
   private checker: CanvasPattern | null = null;
+  /** Floating pixels uploaded once per image (they change only on move/flip/rotate). */
+  private floatingCache: { image: FloatingImage; surface: CelSurface } | null = null;
+  /** Outline segments per selection or floating image. */
+  private edgeCache = new WeakMap<object, Float32Array>();
   private dirtyActive = true;
   private dirtyAll = true;
   private frameRequested = false;
@@ -82,7 +108,16 @@ export class Renderer {
     if (kind === 'project' || kind === 'structure' || kind === 'selection') this.dirtyAll = true;
     // Any committed change may alter a frame shown as onion skin.
     if (kind === 'structure' || kind === 'history') this.onionCache.clear();
-    const redraws: ChangeKind[] = ['pixels', 'project', 'structure', 'selection', 'view', 'onion', 'playback'];
+    const redraws: ChangeKind[] = [
+      'pixels',
+      'project',
+      'structure',
+      'selection',
+      'view',
+      'onion',
+      'playback',
+      'region',
+    ];
     if (redraws.includes(kind)) this.requestRender();
   }
 
@@ -197,16 +232,90 @@ export class Renderer {
       const offset = layer.id === editor.activeLayerId ? editor.moveOffset : null;
       ctx.globalAlpha = layer.opacity;
       ctx.drawImage(surface.canvas, x + (offset?.dx ?? 0) * zoom, y + (offset?.dy ?? 0) * zoom, width, height);
+      if (layer.id === editor.activeLayerId) this.drawFloating(x, y, zoom);
     }
     ctx.globalAlpha = 1;
     if (editor.overlayActive) ctx.drawImage(this.overlaySurface.canvas, x, y, width, height);
     ctx.restore();
 
     if (editor.showGrid && zoom >= GRID_MIN_ZOOM) this.drawGrid(x, y, width, height, zoom);
+    this.drawSymmetryAxes(x, y, width, height, zoom);
+    this.drawSelectionOutline(x, y, zoom);
 
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
     ctx.lineWidth = 1;
     ctx.strokeRect(x - 0.5, y - 0.5, width + 1, height + 1);
+  }
+
+  /** Floating pixels (moved selection, paste) over the active layer, with its opacity. */
+  private drawFloating(x: number, y: number, zoom: number): void {
+    const floating = this.editor.floating?.image;
+    if (!floating) return;
+    if (this.floatingCache?.image !== floating) {
+      const surface = new CelSurface(floating.image.width, floating.image.height);
+      // Only masked pixels show; the rest of the bounds stays transparent.
+      const masked = { ...floating.image, data: new Uint8ClampedArray(floating.image.data) };
+      floating.mask.forEach((m, i) => {
+        if (!m) masked.data.fill(0, i * 4, i * 4 + 4);
+      });
+      surface.upload(masked);
+      this.floatingCache = { image: floating, surface };
+    }
+    const { image } = floating;
+    this.ctx.drawImage(
+      this.floatingCache.surface.canvas,
+      x + floating.x * zoom,
+      y + floating.y * zoom,
+      image.width * zoom,
+      image.height * zoom,
+    );
+  }
+
+  /** Dashed black-and-white outline ("marching ants", static) around the selection. */
+  private drawSelectionOutline(x: number, y: number, zoom: number): void {
+    const { editor, ctx } = this;
+    const key: object | null = editor.floating?.image ?? editor.selectionPreview ?? editor.selection;
+    const selection = editor.visibleSelection;
+    if (!key || !selection) return;
+    let edges = this.edgeCache.get(key);
+    if (!edges) {
+      edges = selectionEdges(selection);
+      this.edgeCache.set(key, edges);
+    }
+    ctx.beginPath();
+    for (let i = 0; i < edges.length; i += 4) {
+      ctx.moveTo(x + (edges[i] ?? 0) * zoom + 0.5, y + (edges[i + 1] ?? 0) * zoom + 0.5);
+      ctx.lineTo(x + (edges[i + 2] ?? 0) * zoom + 0.5, y + (edges[i + 3] ?? 0) * zoom + 0.5);
+    }
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#000';
+    ctx.stroke();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /** Symmetry axes as thin orange lines while symmetry is on. */
+  private drawSymmetryAxes(x: number, y: number, width: number, height: number, zoom: number): void {
+    const { mode, axisX2, axisY2 } = this.editor.symmetry;
+    if (mode === 'none') return;
+    const { ctx } = this;
+    ctx.strokeStyle = SYMMETRY_COLOR;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (mode === 'x' || mode === 'both') {
+      const ax = Math.round(x + (axisX2 / 2) * zoom) + 0.5;
+      ctx.moveTo(ax, y);
+      ctx.lineTo(ax, y + height);
+    }
+    if (mode === 'y' || mode === 'both') {
+      const ay = Math.round(y + (axisY2 / 2) * zoom) + 0.5;
+      ctx.moveTo(x, ay);
+      ctx.lineTo(x + width, ay);
+    }
+    ctx.stroke();
   }
 
   /** Neighbor frames tinted red (before) and blue (after); farther frames are fainter. */

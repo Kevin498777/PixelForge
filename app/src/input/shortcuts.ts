@@ -1,5 +1,13 @@
 import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '@pixelforge/core';
 import type { Editor } from '../editor';
+import {
+  copySelection,
+  cutSelection,
+  deleteSelection,
+  escapeSelection,
+  paste,
+  selectAllPixels,
+} from '../selectionActions';
 import { TOOLS } from '../tools';
 
 export interface ShortcutActions {
@@ -38,6 +46,11 @@ export function attachShortcuts(editor: Editor, actions: ShortcutActions): () =>
         s: actions.save,
         o: actions.open,
         n: actions.newProject,
+        c: () => copySelection(editor),
+        x: () => cutSelection(editor),
+        v: () => paste(editor),
+        a: () => selectAllPixels(editor),
+        d: () => editor.setSelection(null),
       };
       const handler = handlers[key];
       if (handler) {
@@ -70,6 +83,9 @@ export function attachShortcuts(editor: Editor, actions: ShortcutActions): () =>
       ',': () => actions.stepFrame(-1),
       '.': () => actions.stepFrame(1),
       enter: actions.togglePlay,
+      escape: () => escapeSelection(editor),
+      delete: () => deleteSelection(editor),
+      backspace: () => deleteSelection(editor),
       '[': () => editor.setOptions({ size: Math.max(MIN_BRUSH_SIZE, size - 1) }),
       ']': () => editor.setOptions({ size: Math.min(MAX_BRUSH_SIZE, size + 1) }),
     };

@@ -1,16 +1,16 @@
 import {
+  createPainter,
   plotEllipse,
   plotLine,
   plotRect,
   PixelRecorder,
   TRANSPARENT,
   withBrush,
-  writePacked,
   type PackedColor,
   type Plot,
 } from '@pixelforge/core';
 import type { Editor, ToolId } from '../editor';
-import { paintColor, type Tool, type ToolPointer } from './tool';
+import { overlayTarget, paintColor, recorderTarget, type Tool, type ToolPointer } from './tool';
 
 type ShapeKind = 'line' | 'rect' | 'ellipse';
 
@@ -38,12 +38,9 @@ export function createShapeTool(kind: ShapeKind): Tool {
   let active = false;
 
   const preview = (editor: Editor, x: number, y: number): void => {
-    const overlay = editor.overlay;
-    overlay.data.fill(0);
-    drawShape(kind, editor, startX, startY, x, y, (px, py) => {
-      if (px >= 0 && py >= 0 && px < overlay.width && py < overlay.height)
-        writePacked(overlay, py * overlay.width + px, color);
-    });
+    editor.overlay.data.fill(0);
+    // Same filters as the final shape (symmetry, dither, alpha masks), drawn on the overlay.
+    drawShape(kind, editor, startX, startY, x, y, createPainter(overlayTarget(editor), color, editor.paintOptions()));
     editor.overlayActive = true;
     editor.emit('pixels');
   };
@@ -78,7 +75,8 @@ export function createShapeTool(kind: ShapeKind): Tool {
         return;
       }
       const recorder = new PixelRecorder(cel);
-      drawShape(kind, editor, startX, startY, pointer.x, pointer.y, (px, py) => recorder.set(px, py, color));
+      const painter = createPainter(recorderTarget(editor, recorder), color, editor.paintOptions());
+      drawShape(kind, editor, startX, startY, pointer.x, pointer.y, painter);
       clearPreview(editor);
       editor.commit(recorder.commit(LABELS[kind].label));
     },

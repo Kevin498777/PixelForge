@@ -1,4 +1,4 @@
-import type { PackedColor } from '@pixelforge/core';
+import { readPacked, writePacked, type PackedColor, type PaintTarget, type PixelRecorder } from '@pixelforge/core';
 import type { ColorSlot, Editor, ToolId } from '../editor';
 
 /** A pointer position already converted to image pixels. */
@@ -7,6 +7,9 @@ export interface ToolPointer {
   y: number;
   /** Left button (or touch/pen) paints with the primary color, right button with the secondary. */
   slot: ColorSlot;
+  /** Selection tools: Shift adds to the selection, Alt subtracts. */
+  shift: boolean;
+  alt: boolean;
 }
 
 /**
@@ -27,4 +30,30 @@ export interface Tool {
 
 export function paintColor(editor: Editor, pointer: ToolPointer): PackedColor {
   return editor.colorFor(pointer.slot);
+}
+
+/** Where painting lands: the stroke's recorder, limited to the selection when there is one. */
+export function recorderTarget(editor: Editor, recorder: PixelRecorder): PaintTarget {
+  return {
+    width: recorder.cel.width,
+    height: recorder.cel.height,
+    original: (index) => recorder.original(index),
+    write: (index, color) => {
+      if (editor.inSelection(index)) recorder.setIndex(index, color);
+    },
+  };
+}
+
+/** Preview target: the overlay, reading the active cel as the original pixels. */
+export function overlayTarget(editor: Editor): PaintTarget {
+  const overlay = editor.overlay;
+  const cel = editor.activeCel;
+  return {
+    width: overlay.width,
+    height: overlay.height,
+    original: (index) => (cel ? readPacked(cel, index) : 0),
+    write: (index, color) => {
+      if (editor.inSelection(index)) writePacked(overlay, index, color);
+    },
+  };
 }

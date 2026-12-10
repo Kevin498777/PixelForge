@@ -120,6 +120,10 @@ Se rechaza: JSON mal formado, campos que faltan o con el tipo incorrecto, colore
 | `addTag`, `updateTag`, `removeTag` | todos | Tags con rango validado. |
 | `compositeFrame(project, index)` / `isCelEmpty(cel)` | todos | Imagen final de un frame (capas visibles con su opacidad) y detección de celdas vacías. |
 | `playSequence(range)` / `nextPosition(pos, len, loop)` | todos | Orden de reproducción (adelante o ping-pong) y avance con o sin bucle. |
+| `createPainter`, `withSymmetry`, `mirrorPoints`, `ditherAllows`, `maskedColor`, `PixelPerfect` | todos | Filtros de pintura: simetría, tramas, bloqueo de alfa, solo píxeles existentes y pixel perfect. |
+| `selectRect`, `selectMagicWand`, `combineSelections`, `extractSelection`, `flipFloating`, `rotateFloating`, `floatingWrites` | todos | Selecciones (máscara del tamaño del lienzo) y píxeles flotantes para mover, pegar, voltear y rotar. |
+| `parseGpl`/`toGpl`, `parseHexPalette`/`toHexPalette`, `PRESET_PALETTES` | todos | Paletas `.gpl` (GIMP, sin alfa) y `.hex` (Lospec, `RRGGBB` o `RRGGBBAA` por línea), y paletas predefinidas. |
+| `extractPalette`, `setPalette`, `replaceColor`, `colorRamp` | todos | Colores usados en la imagen, cambiar la paleta del proyecto, reemplazar un color en todo el proyecto o una capa, rampas de tonos. |
 | `loadProject(dir)` / `saveProject(dir, project)` | Node (`@pixelforge/core/node`) | Leer y escribir la carpeta en disco. `saveProject` no borra archivos ni hace respaldos: eso le corresponde a quien lo llama. |
 
 `codec` es un `PngCodec` (`encode`/`decode`). En Node se usa `nodePngCodec` (pngjs). En el navegador se usa `purePngCodec`, escrito en TypeScript puro: el canvas del navegador premultiplica el alfa y cambiaría los colores semitransparentes.

@@ -1,12 +1,12 @@
 import { hexToPacked, packedToHex } from '@pixelforge/core';
-import { parseHexInput, QUICK_PALETTE } from '../colorInput';
+import { parseHexInput } from '../colorInput';
 import type { ColorSlot, Editor } from '../editor';
 import { el, iconButton, swatchBackground } from './dom';
 import { ICONS } from './icons';
 
 /**
  * Right panel: primary and secondary colors, editor for the selected one
- * (picker, hex and alpha) and the quick palette.
+ * (picker, hex and alpha). The palette has its own panel (palettePanel.ts).
  */
 export function mountColorPanel(container: HTMLElement, editor: Editor): void {
   const slotButton = (slot: ColorSlot, label: string): HTMLButtonElement => {
@@ -51,31 +51,11 @@ export function mountColorPanel(container: HTMLElement, editor: Editor): void {
     editor.setColor(editor.activeSlot, ((current() & 0xffffff00) | Number(alpha.value)) >>> 0);
   });
 
-  const palette = el('div', { class: 'palette', role: 'list', 'aria-label': 'Paleta rápida' });
-  for (const color of QUICK_PALETTE) {
-    const swatch = el('button', {
-      type: 'button',
-      class: 'swatch',
-      role: 'listitem',
-      title: `${color} (clic: primario, clic derecho: secundario)`,
-      'aria-label': color,
-    });
-    swatch.style.background = swatchBackground(color);
-    swatch.addEventListener('click', () => editor.setColor('primary', hexToPacked(color)));
-    swatch.addEventListener('contextmenu', (event) => {
-      event.preventDefault();
-      editor.setColor('secondary', hexToPacked(color));
-    });
-    palette.append(swatch);
-  }
-
   container.append(
     el('h2', {}, 'Color'),
     el('div', { class: 'slots' }, secondary, primary, swap),
     el('div', { class: 'color-editor' }, picker, hex),
     el('label', { class: 'alpha-row' }, 'Alfa ', alpha, alphaValue),
-    el('h2', {}, 'Paleta'),
-    palette,
   );
 
   const update = (): void => {

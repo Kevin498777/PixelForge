@@ -7,8 +7,8 @@ El detalle de cada fase está en `Prompts para Claude Code Editor de Pixel Art +
 | 0 | Monorepo, formato pixproj, `/core` con validación y round-trip | Hecha |
 | 1 | Editor base: lienzo, zoom, herramientas de dibujo, colores, historial, guardar/abrir | Hecha |
 | 2 | Capas, frames, timeline, reproducción con tags, onion skin, vista previa | Hecha |
-| 3 | Selección y varita, simetría, dithering, pixel perfect, bloqueo de alfa, paletas, reemplazo de color, rampas | Siguiente |
-| 3b | Herramientas extra (ver abajo) | Pendiente |
+| 3 | Selección y varita, simetría, dithering, pixel perfect, bloqueo de alfa, paletas, reemplazo de color, rampas | Hecha |
+| 3b | Herramientas extra (ver abajo) | Siguiente |
 | 4 | Exportar e importar: PNG, spritesheet + JSON, GIF, secuencias | Pendiente |
 | 5 | PWA, interfaz táctil, gestos, autoguardado, rendimiento | Pendiente |
 | 6 | Skill de Claude Code | Pendiente |

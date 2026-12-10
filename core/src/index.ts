@@ -20,3 +20,6 @@ export * from './ops/command';
 export * from './ops/layers';
 export * from './ops/frames';
 export * from './ops/tags';
+export * from './draw/paint';
+export * from './selection';
+export * from './palette';

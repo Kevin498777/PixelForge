@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropIndex } from '../src/ui/dragReorder';
+import { dropIndex, nearestIndex } from '../src/ui/dragReorder';
 
 describe('dropIndex', () => {
   const centers = [10, 30, 50, 70]; // four items
@@ -14,5 +14,18 @@ describe('dropIndex', () => {
     expect(dropIndex(centers, 0, 99)).toBe(3);
     expect(dropIndex(centers, 3, 5)).toBe(0);
     expect(dropIndex(centers, 3, 40)).toBe(2);
+  });
+});
+
+describe('nearestIndex', () => {
+  it('elige el elemento de la cuadrícula más cercano', () => {
+    const grid: [number, number][] = [
+      [10, 10],
+      [30, 10],
+      [10, 30],
+      [30, 30],
+    ];
+    expect(nearestIndex(grid, 28, 33)).toBe(3);
+    expect(nearestIndex(grid, 0, 0)).toBe(0);
   });
 });

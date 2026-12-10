@@ -17,7 +17,9 @@ Estado: **Fase 1** (editor base: un frame y una capa).
 | Línea | L |
 | Rectángulo (contorno o relleno) | U |
 | Elipse (contorno o relleno) | O |
-| Mover | V |
+| Mover (o lo seleccionado) | V |
+| Selección rectangular | M |
+| Varita mágica (tolerancia, contiguo o global) | W |
 
 - Clic izquierdo pinta con el color primario y clic derecho con el secundario. `X` los intercambia.
 - Tamaño del pincel: `[` y `]`, o el control de opciones (1 a 8 px).
@@ -29,6 +31,10 @@ Estado: **Fase 1** (editor base: un frame y una capa).
 - Reproducción: `Enter` reproduce o pausa. `,` y `.` van al frame anterior y siguiente. Bucle, ida y vuelta (ping-pong) y tags: elige frames con `Mayús`+clic, crea el tag y elígelo en la lista o en su barra para reproducir solo esa parte.
 - Onion skin: frames anteriores en rojo y siguientes en azul, con cantidad y opacidad ajustables. Vista previa flotante a tamaño real y escalada, se mueve arrastrando su barra.
 - Todo (capas, frames, tags, propiedades) se puede deshacer.
+- Opciones de pintura (panel derecho, según la herramienta): simetría izquierda-derecha, arriba-abajo o ambas con ejes movibles; trama de tablero o Bayer 2x2/4x4 con densidad; pixel perfect para el lápiz de 1 px; bloquear alfa y pintar solo sobre píxeles existentes. Si hay una selección, solo se pinta dentro de ella.
+- Selección: arrastra para seleccionar, `Mayús` suma y `Alt` resta. Arrastra dentro de la selección para mover los píxeles; quedan flotando hasta soltarlos con `Esc` o al hacer otra cosa. Copiar `Ctrl+C`, cortar `Ctrl+X`, pegar `Ctrl+V` (también en otro frame o capa), borrar `Supr`, seleccionar todo `Ctrl+A`, quitar la selección `Ctrl+D` o `Esc`. Botones para voltear horizontal y vertical y rotar 90°; sin selección afectan a toda la capa.
+- Paleta: el proyecto guarda su paleta (los proyectos nuevos empiezan con PICO-8). Carga PICO-8, Sweetie 16, Endesga 32, ARNE 16 o tus paletas guardadas en el navegador; agrega el color primario, quita, reordena arrastrando, extrae los colores de la imagen, importa y exporta `.gpl` y `.hex`. Reemplazar cambia el color elegido por el primario en la paleta y, si quieres, en todo el dibujo (o solo en la capa activa), en un solo paso de deshacer.
+- Rampa: tonos más oscuros y más claros del color primario (1 a 4 por lado, con variación de matiz opcional). Clic en un tono para usarlo; "Agregar a la paleta" los suma.
 - Guardar y abrir: en Chrome y Edge se elige una carpeta pixproj del disco. En otros navegadores se descarga y se importa un `.zip`.
 
 ## Requisitos

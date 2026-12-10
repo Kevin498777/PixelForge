@@ -31,7 +31,7 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
 
   const toolPointer = (event: PointerEvent, slot: ColorSlot): ToolPointer => {
     const p = local(event);
-    return { ...screenToPixel(editor.viewport, p.x, p.y), slot };
+    return { ...screenToPixel(editor.viewport, p.x, p.y), slot, shift: event.shiftKey, alt: event.altKey };
   };
 
   const pinchState = (): { distance: number; midX: number; midY: number } => {

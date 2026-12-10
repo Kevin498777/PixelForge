@@ -11,6 +11,7 @@ import {
   type Project,
   type ProjectFiles,
 } from '@pixelforge/core';
+import { download, pickFile, safeName } from './files';
 
 /** Where a project was opened from or saved to, so "Guardar" can write there again. Opaque to the UI. */
 export type SaveTarget = { readonly kind: 'folder'; readonly dir: FileSystemDirectoryHandle };
@@ -133,31 +134,6 @@ function createFolderStorage(picker: Required<DirectoryPickerWindow>): ProjectSt
 
 // --- .zip fallback (Firefox, Safari, mobile browsers) ----------------------
 
-function pickFile(accept: string): Promise<File | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = accept;
-    input.addEventListener('change', () => resolve(input.files?.[0] ?? null));
-    input.addEventListener('cancel', () => resolve(null));
-    input.click();
-  });
-}
-
-function download(bytes: Uint8Array, fileName: string): void {
-  const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/zip' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** File name safe on every OS. */
-function safeName(name: string): string {
-  return name.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'proyecto';
-}
-
 function createZipStorage(): ProjectStorage {
   return {
     mode: 'zip',
@@ -169,7 +145,7 @@ function createZipStorage(): ProjectStorage {
       return { project: projectFromZip(new Uint8Array(await file.arrayBuffer()), purePngCodec), target: null };
     },
     save(project) {
-      download(projectToZip(project, purePngCodec), `${safeName(project.name)}.pixproj.zip`);
+      download(projectToZip(project, purePngCodec), `${safeName(project.name)}.pixproj.zip`, 'application/zip');
       return Promise.resolve({ target: null });
     },
   };

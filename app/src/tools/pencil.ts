@@ -1,25 +1,31 @@
-import { plotLine, PixelRecorder, TRANSPARENT, withBrush, type PackedColor } from '@pixelforge/core';
+import {
+  createPainter,
+  mirrorPoints,
+  PixelPerfect,
+  plotLine,
+  PixelRecorder,
+  TRANSPARENT,
+  withBrush,
+  type Plot,
+} from '@pixelforge/core';
 import type { Editor } from '../editor';
-import { paintColor, type Tool, type ToolPointer } from './tool';
+import { paintColor, recorderTarget, type Tool, type ToolPointer } from './tool';
 
-/** Freehand pencil, or eraser when `erase` is true (paints transparent). */
+/**
+ * Freehand pencil, or eraser when `erase` is true (paints transparent).
+ * Painting goes through symmetry, dithering and the alpha masks; the pencil
+ * at size 1 can also run pixel perfect.
+ */
 export function createPencil(erase: boolean): Tool {
   let recorder: PixelRecorder | null = null;
-  let color: PackedColor = TRANSPARENT;
+  let plot: Plot | null = null;
   let lastX = 0;
   let lastY = 0;
 
   // Joins the previous sample to this one so fast strokes have no gaps.
   const paintTo = (editor: Editor, x: number, y: number): void => {
-    const target = recorder;
-    if (!target) return;
-    plotLine(
-      lastX,
-      lastY,
-      x,
-      y,
-      withBrush(editor.options.size, (px, py) => target.set(px, py, color)),
-    );
+    if (!plot) return;
+    plotLine(lastX, lastY, x, y, plot);
     lastX = x;
     lastY = y;
     editor.emit('pixels');
@@ -32,8 +38,28 @@ export function createPencil(erase: boolean): Tool {
     begin(editor: Editor, pointer: ToolPointer) {
       const cel = editor.editableCel();
       if (!cel) return;
-      recorder = new PixelRecorder(cel);
-      color = erase ? TRANSPARENT : paintColor(editor, pointer);
+      const stroke = new PixelRecorder(cel);
+      recorder = stroke;
+      const options = editor.paintOptions(erase);
+      const painter = createPainter(
+        recorderTarget(editor, stroke),
+        erase ? TRANSPARENT : paintColor(editor, pointer),
+        options,
+      );
+      const { size, pixelPerfect } = editor.options;
+      if (!erase && pixelPerfect && size === 1) {
+        const filter = new PixelPerfect();
+        plot = (px, py) => {
+          const removed = filter.push(px, py);
+          painter(px, py);
+          if (!removed) return;
+          for (const [rx, ry] of mirrorPoints(removed[0], removed[1], options.symmetry)) {
+            if (rx >= 0 && ry >= 0 && rx < cel.width && ry < cel.height) stroke.restore(ry * cel.width + rx);
+          }
+        };
+      } else {
+        plot = withBrush(size, painter);
+      }
       lastX = pointer.x;
       lastY = pointer.y;
       paintTo(editor, pointer.x, pointer.y);
@@ -44,10 +70,12 @@ export function createPencil(erase: boolean): Tool {
     end(editor: Editor) {
       editor.commit(recorder?.commit(erase ? 'Borrador' : 'Lápiz') ?? null);
       recorder = null;
+      plot = null;
     },
     cancel(editor: Editor) {
       recorder?.cancel();
       recorder = null;
+      plot = null;
       editor.emit('pixels');
     },
   };

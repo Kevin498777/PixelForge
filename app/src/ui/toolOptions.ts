@@ -1,49 +1,182 @@
-import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '@pixelforge/core';
+import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE, type DitherPattern, type SymmetryMode } from '@pixelforge/core';
 import type { Editor, ToolId } from '../editor';
-import { el } from './dom';
+import {
+  copySelection,
+  cutSelection,
+  deleteSelection,
+  paste,
+  selectAllPixels,
+  transformSelection,
+} from '../selectionActions';
+import { el, iconButton } from './dom';
+import { ICONS } from './icons';
 
 const USES_SIZE: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse'];
 const USES_FILLED: ToolId[] = ['rect', 'ellipse'];
-const USES_FILL_OPTIONS: ToolId[] = ['fill'];
+const USES_FILL_OPTIONS: ToolId[] = ['fill', 'wand'];
+const USES_PIXEL_PERFECT: ToolId[] = ['pencil'];
+const USES_DITHER: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'fill'];
+const USES_MASKS: ToolId[] = ['pencil', 'line', 'rect', 'ellipse', 'fill'];
+const USES_SYMMETRY: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse'];
+const USES_SELECTION: ToolId[] = ['select', 'wand', 'move'];
+
+function check(label: string, title?: string): { row: HTMLLabelElement; input: HTMLInputElement } {
+  const input = el('input', { type: 'checkbox' });
+  const row = el('label', { class: 'option-row check', ...(title ? { title } : {}) }, input, ` ${label}`);
+  return { row, input };
+}
+
+function select<T extends string>(
+  label: string,
+  options: [T, string][],
+): { row: HTMLLabelElement; input: HTMLSelectElement } {
+  const input = el('select', { 'aria-label': label });
+  for (const [value, text] of options) input.append(el('option', { value }, text));
+  return { row: el('label', { class: 'option-row' }, `${label} `, input), input };
+}
 
 /** Options of the current tool; rows that do not apply are hidden. */
 export function mountToolOptions(container: HTMLElement, editor: Editor): void {
   const size = el('input', { type: 'range', min: MIN_BRUSH_SIZE, max: MAX_BRUSH_SIZE, step: 1 });
   const sizeValue = el('output');
-  const filled = el('input', { type: 'checkbox' });
   const tolerance = el('input', { type: 'range', min: 0, max: 255, step: 1 });
   const toleranceValue = el('output');
-  const contiguous = el('input', { type: 'checkbox' });
+  const filled = check('Relleno');
+  const contiguous = check('Solo área conectada');
+  const pixelPerfect = check('Pixel perfect', 'Quita las esquinas en L al dibujar curvas (tamaño 1)');
+  const dither = select<DitherPattern>('Trama', [
+    ['none', 'Sin trama'],
+    ['checker', 'Tablero'],
+    ['bayer2', 'Bayer 2x2'],
+    ['bayer4', 'Bayer 4x4'],
+  ]);
+  const density = el('input', { type: 'range', min: 6, max: 94, step: 6, 'aria-label': 'Densidad de la trama' });
+  const densityValue = el('output');
+  const alphaLock = check(
+    'Bloquear alfa',
+    'Solo cambia el color de los píxeles que ya existen, conservando su transparencia',
+  );
+  const onlyExisting = check('Solo sobre píxeles existentes', 'No pinta sobre lo transparente');
+  const symmetry = select<SymmetryMode>('Simetría', [
+    ['none', 'Sin simetría'],
+    ['x', 'Izquierda-derecha'],
+    ['y', 'Arriba-abajo'],
+    ['both', 'Ambas'],
+  ]);
+  const axisX = el('input', { type: 'number', class: 'small-number', step: 0.5, 'aria-label': 'Eje vertical (x)' });
+  const axisY = el('input', { type: 'number', class: 'small-number', step: 0.5, 'aria-label': 'Eje horizontal (y)' });
+  const centerAxes = el(
+    'button',
+    { type: 'button', class: 'text-button', title: 'Poner los ejes en el centro' },
+    'Centrar',
+  );
 
   size.addEventListener('input', () => editor.setOptions({ size: Number(size.value) }));
-  filled.addEventListener('change', () => editor.setOptions({ filled: filled.checked }));
   tolerance.addEventListener('input', () => editor.setOptions({ tolerance: Number(tolerance.value) }));
-  contiguous.addEventListener('change', () => editor.setOptions({ contiguous: contiguous.checked }));
+  filled.input.addEventListener('change', () => editor.setOptions({ filled: filled.input.checked }));
+  contiguous.input.addEventListener('change', () => editor.setOptions({ contiguous: contiguous.input.checked }));
+  pixelPerfect.input.addEventListener('change', () => editor.setOptions({ pixelPerfect: pixelPerfect.input.checked }));
+  dither.input.addEventListener('change', () => editor.setOptions({ dither: dither.input.value as DitherPattern }));
+  density.addEventListener('input', () => editor.setOptions({ ditherDensity: Number(density.value) / 100 }));
+  alphaLock.input.addEventListener('change', () => editor.setOptions({ alphaLock: alphaLock.input.checked }));
+  onlyExisting.input.addEventListener('change', () => editor.setOptions({ onlyExisting: onlyExisting.input.checked }));
+  symmetry.input.addEventListener('change', () => editor.setSymmetry({ mode: symmetry.input.value as SymmetryMode }));
+  // Axes are shown in pixel units: 16 is between pixels 15 and 16, 15.5 goes through pixel 15.
+  const axisValue = (input: HTMLInputElement, max: number): number =>
+    Math.max(0, Math.min(max * 2, Math.round(Number(input.value) * 2)));
+  axisX.addEventListener('change', () => editor.setSymmetry({ axisX2: axisValue(axisX, editor.project.width) }));
+  axisY.addEventListener('change', () => editor.setSymmetry({ axisY2: axisValue(axisY, editor.project.height) }));
+  centerAxes.addEventListener('click', () =>
+    editor.setSymmetry({ axisX2: editor.project.width, axisY2: editor.project.height }),
+  );
 
   const sizeRow = el('label', { class: 'option-row', title: 'Tamaño ([ y ])' }, 'Tamaño ', size, sizeValue);
-  const filledRow = el('label', { class: 'option-row check' }, filled, ' Relleno');
   const toleranceRow = el('label', { class: 'option-row' }, 'Tolerancia ', tolerance, toleranceValue);
-  const contiguousRow = el('label', { class: 'option-row check' }, contiguous, ' Solo área conectada');
+  const densityRow = el('label', { class: 'option-row' }, 'Densidad ', density, densityValue);
+  const axesRow = el('div', { class: 'option-row' }, 'Ejes ', axisX, axisY, centerAxes);
+  const action = (label: string, shortcut: string | null, icon: string, run: () => void): HTMLButtonElement =>
+    iconButton(label, shortcut, ICONS[icon] ?? label, run);
+  const selectionRow = el(
+    'div',
+    { class: 'button-row' },
+    action('Copiar', 'Ctrl+C', 'copy', () => copySelection(editor)),
+    action('Cortar', 'Ctrl+X', 'cut', () => cutSelection(editor)),
+    action('Pegar', 'Ctrl+V', 'paste', () => paste(editor)),
+    action('Borrar selección', 'Supr', 'trash', () => deleteSelection(editor)),
+    action('Voltear horizontal', null, 'flipX', () => transformSelection(editor, 'flip-x')),
+    action('Voltear vertical', null, 'flipY', () => transformSelection(editor, 'flip-y')),
+    action('Rotar 90° a la izquierda', null, 'rotateLeft', () => transformSelection(editor, 'rotate-ccw')),
+    action('Rotar 90° a la derecha', null, 'rotateRight', () => transformSelection(editor, 'rotate-cw')),
+    action('Seleccionar todo', 'Ctrl+A', 'selectAll', () => selectAllPixels(editor)),
+    action('Quitar selección', 'Ctrl+D', 'close', () => editor.setSelection(null)),
+  );
+  const selectionHint = el(
+    'p',
+    { class: 'hint' },
+    'Mayús suma, Alt resta. Arrastra dentro de la selección para moverla. Sin selección, voltear y rotar afectan a toda la capa.',
+  );
   const empty = el('p', { class: 'hint' }, 'Esta herramienta no tiene opciones.');
 
-  container.append(el('h2', {}, 'Opciones'), sizeRow, filledRow, toleranceRow, contiguousRow, empty);
+  container.append(
+    el('h2', {}, 'Opciones'),
+    sizeRow,
+    filled.row,
+    toleranceRow,
+    contiguous.row,
+    pixelPerfect.row,
+    dither.row,
+    densityRow,
+    alphaLock.row,
+    onlyExisting.row,
+    symmetry.row,
+    axesRow,
+    selectionRow,
+    selectionHint,
+    empty,
+  );
 
   const update = (): void => {
-    const { options, tool } = editor;
+    const { options, tool, symmetry: sym } = editor;
     size.value = String(options.size);
     sizeValue.textContent = `${options.size} px`;
-    filled.checked = options.filled;
+    filled.input.checked = options.filled;
     tolerance.value = String(options.tolerance);
     toleranceValue.textContent = String(options.tolerance);
-    contiguous.checked = options.contiguous;
-    sizeRow.hidden = !USES_SIZE.includes(tool);
-    filledRow.hidden = !USES_FILLED.includes(tool);
-    toleranceRow.hidden = !USES_FILL_OPTIONS.includes(tool);
-    contiguousRow.hidden = !USES_FILL_OPTIONS.includes(tool);
-    empty.hidden = !(sizeRow.hidden && filledRow.hidden && toleranceRow.hidden);
+    contiguous.input.checked = options.contiguous;
+    pixelPerfect.input.checked = options.pixelPerfect;
+    pixelPerfect.input.disabled = options.size !== 1;
+    dither.input.value = options.dither;
+    density.value = String(Math.round(options.ditherDensity * 100));
+    densityValue.textContent = `${Math.round(options.ditherDensity * 100)}%`;
+    alphaLock.input.checked = options.alphaLock;
+    onlyExisting.input.checked = options.onlyExisting;
+    symmetry.input.value = sym.mode;
+    axisX.value = String(sym.axisX2 / 2);
+    axisY.value = String(sym.axisY2 / 2);
+    axisX.disabled = sym.mode === 'y';
+    axisY.disabled = sym.mode === 'x';
+
+    const rows: [HTMLElement, ToolId[]][] = [
+      [sizeRow, USES_SIZE],
+      [filled.row, USES_FILLED],
+      [toleranceRow, USES_FILL_OPTIONS],
+      [contiguous.row, USES_FILL_OPTIONS],
+      [pixelPerfect.row, USES_PIXEL_PERFECT],
+      [dither.row, USES_DITHER],
+      [alphaLock.row, USES_MASKS],
+      [onlyExisting.row, USES_MASKS],
+      [symmetry.row, USES_SYMMETRY],
+      [axesRow, USES_SYMMETRY],
+      [selectionRow, USES_SELECTION],
+      [selectionHint, USES_SELECTION],
+    ];
+    for (const [row, tools] of rows) row.hidden = !tools.includes(tool);
+    densityRow.hidden = dither.row.hidden || !options.dither.startsWith('bayer');
+    if (sym.mode === 'none') axesRow.hidden = true;
+    empty.hidden = rows.some(([row]) => !row.hidden);
   };
   editor.subscribe((kind) => {
-    if (kind === 'tool') update();
+    if (kind === 'tool' || kind === 'project') update();
   });
   update();
 }

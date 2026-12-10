@@ -1,5 +1,6 @@
 import {
   compositeFrame,
+  createPainter,
   floodFillIndices,
   getPixel,
   packRgba,
@@ -9,9 +10,13 @@ import {
   type Cel,
 } from '@pixelforge/core';
 import type { Editor } from '../editor';
-import { paintColor, type Tool, type ToolPointer } from './tool';
+import { createSelectionMover } from './selection';
+import { paintColor, recorderTarget, type Tool, type ToolPointer } from './tool';
 
-/** Paint bucket: one click, one history step. Works on the active layer only. */
+/**
+ * Paint bucket: one click, one history step. Works on the active layer only,
+ * inside the selection if there is one, with dithering and the alpha masks.
+ */
 export function createFillTool(): Tool {
   return {
     id: 'fill',
@@ -23,8 +28,10 @@ export function createFillTool(): Tool {
       const { tolerance, contiguous } = editor.options;
       const indices = floodFillIndices(cel, pointer.x, pointer.y, { tolerance, contiguous });
       const recorder = new PixelRecorder(cel);
-      const color = paintColor(editor, pointer);
-      for (const index of indices) recorder.setIndex(index, color);
+      // No symmetry: the fill already covers the area the user clicked.
+      const options = { ...editor.paintOptions(), symmetry: { ...editor.symmetry, mode: 'none' as const } };
+      const painter = createPainter(recorderTarget(editor, recorder), paintColor(editor, pointer), options);
+      for (const index of indices) painter(index % cel.width, Math.floor(index / cel.width));
       editor.commit(recorder.commit('Relleno'));
       editor.emit('pixels');
     },
@@ -63,8 +70,13 @@ export function createEyedropperTool(): Tool {
   };
 }
 
-/** Moves the whole content of the active cel. Shown as an offset while dragging, applied on release. */
+/**
+ * Moves the whole content of the active cel, or the selected pixels when
+ * there is a selection. Shown as an offset while dragging, applied on release.
+ */
 export function createMoveTool(): Tool {
+  const selectionMover = createSelectionMover('Mover selección');
+  let movingSelection = false;
   let startX = 0;
   let startY = 0;
   return {
@@ -72,6 +84,11 @@ export function createMoveTool(): Tool {
     label: 'Mover',
     shortcut: 'V',
     begin(editor: Editor, pointer: ToolPointer) {
+      movingSelection = !!(editor.selection || editor.floating);
+      if (movingSelection) {
+        selectionMover.begin(editor, pointer);
+        return;
+      }
       if (!editor.editableCel()) return;
       startX = pointer.x;
       startY = pointer.y;
@@ -79,11 +96,19 @@ export function createMoveTool(): Tool {
       editor.emit('pixels');
     },
     move(editor: Editor, pointer: ToolPointer) {
+      if (movingSelection) {
+        selectionMover.move(editor, pointer);
+        return;
+      }
       if (!editor.moveOffset) return;
       editor.moveOffset = { dx: pointer.x - startX, dy: pointer.y - startY };
       editor.emit('pixels');
     },
     end(editor: Editor, pointer: ToolPointer) {
+      if (movingSelection) {
+        selectionMover.end(editor, pointer);
+        return;
+      }
       if (!editor.moveOffset) return;
       editor.moveOffset = null;
       const cel = editor.editableCel();
@@ -102,6 +127,10 @@ export function createMoveTool(): Tool {
       editor.emit('pixels');
     },
     cancel(editor: Editor) {
+      if (movingSelection) {
+        selectionMover.cancel(editor);
+        return;
+      }
       editor.moveOffset = null;
       editor.emit('pixels');
     },

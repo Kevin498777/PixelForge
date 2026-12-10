@@ -120,7 +120,13 @@ Una tarea está terminada solo si:
 - 2026-12-09 (Fase 2): los ids nuevos de capa y frame son el mayor existente + 1; nunca se renombran los existentes.
 - 2026-12-09 (Fase 2): cambiar el FPS global reescribe la duración de todos los frames (la duración por frame manda al reproducir).
 
-## 14. Mapa del código (actualizado en Fase 2)
+- 2026-12-10 (Fase 3): la pintura pasa por `createPainter` de `/core` (simetría después del pincel, luego trama y máscaras de alfa). Las herramientas solo eligen el destino: el `PixelRecorder` del trazo o el overlay de vista previa, ambos limitados a la selección.
+- 2026-12-10 (Fase 3): selección = máscara del tamaño del lienzo. Mover, pegar, voltear y rotar crean píxeles flotantes (`editor.floating`) con un `PixelRecorder` abierto; al soltarlos (Esc, otra herramienta, deshacer, cambiar de frame o capa) levantar + soltar queda como un solo paso de deshacer. El portapapeles vive en memoria de la pestaña.
+- 2026-12-10 (Fase 3): la paleta activa se guarda en `project.json` (`palette`); las paletas guardadas por la persona van a `localStorage` (`pixelforge.palettes`). Los proyectos nuevos empiezan con PICO-8. Colores de las predefinidas tomados de Lospec.
+- 2026-12-10 (Fase 3): reemplazar color afecta por defecto a todo el proyecto, con opción de limitarlo a la capa activa (decisión de Anne).
+- 2026-12-10 (Fase 3): en el servidor de desarrollo `window.pixelforge` expone el editor para las pruebas de punta a punta; no existe en el build.
+
+## 14. Mapa del código (actualizado en Fase 3)
 
 Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`.
 
@@ -134,14 +140,19 @@ Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test
 - `core/src/png.ts`: `encodePng`/`decodePng`/`purePngCodec`. `core/src/zip.ts`: `projectToZip`/`projectFromZip` con límites de tamaño.
 - `core/src/ops/`: `layers.ts`, `frames.ts`, `tags.ts` (operaciones con deshacer) y `command.ts` (`makeCommand`).
 - `core/src/compose.ts`: `compositeFrame`, `blendOver`, `isCelEmpty`. `core/src/playback.ts`: `playSequence`, `nextPosition`.
+- `core/src/draw/paint.ts`: simetría, tramas, máscaras de alfa, `createPainter` y `PixelPerfect`.
+- `core/src/selection.ts`: selecciones, varita, píxeles flotantes, voltear y rotar.
+- `core/src/palette.ts`: paletas predefinidas, `.gpl`/`.hex`, extraer, `setPalette`, `replaceColor`, `colorRamp`.
 - `core/test/`: round-trip (incluye varias capas y frames), validación, dibujo, historial, operaciones, composición y reproducción, PNG y zip.
 - `app/src/editor.ts`: estado del editor (proyecto, frame y capa activos, `editableCel()`, `run`/`commit`, onion skin, colores, herramienta, opciones, viewport) con eventos `subscribe/emit`. Sin DOM.
 - `app/src/viewport.ts`: zoom y conversión pantalla→píxel (puro, con tests en `app/test/`).
-- `app/src/tools/`: una herramienta por archivo, interfaz `Tool` (`begin/move/end/cancel` con coordenadas de píxel).
+- `app/src/tools/`: una herramienta por archivo, interfaz `Tool` (`begin/move/end/cancel` con coordenadas de píxel y modificadores). `tool.ts` da los destinos de pintura (`recorderTarget`, `overlayTarget`); `selection.ts` tiene la selección rectangular, la varita y el arrastre de lo seleccionado.
+- `app/src/selectionActions.ts`: copiar, cortar, pegar, borrar, voltear y rotar.
 - `app/src/render/renderer.ts`: dibuja tablero, onion skin, capas visibles con su opacidad, vista previa de herramientas y rejilla (desde zoom 8x), una vez por frame de animación. `thumbnail.ts`: miniaturas de la línea de tiempo.
 - `app/src/playback/player.ts`: reproducción (respeta la duración de cada frame, bucle, ping-pong, tags).
 - `app/src/input/`: puntero (dibujo, pan con espacio/botón central/dos dedos, pellizco, rueda) y atajos de teclado.
-- `app/src/ui/`: barra superior, herramientas, panel de color, opciones, diálogo de nuevo proyecto, `layersPanel.ts`, `timeline.ts` (hoja de exposición, tags, controles), `previewWindow.ts` y `dragReorder.ts` (reordenar arrastrando con puntero o dedo).
+- `app/src/ui/`: barra superior, herramientas, panel de color, opciones, diálogo de nuevo proyecto, `layersPanel.ts`, `timeline.ts` (hoja de exposición, tags, controles), `previewWindow.ts`, `palettePanel.ts` (paletas y rampas) y `dragReorder.ts` (reordenar arrastrando con puntero o dedo, en lista o cuadrícula).
+- `app/src/platform/files.ts` (elegir y descargar archivos) y `paletteStore.ts` (paletas guardadas en el navegador).
 - `app/src/platform/storage.ts`: capa de guardado/apertura (web hoy, Android en la Fase 7).
 - `skill/`: reservada para la Fase 6.
 - Formato completo en `docs/FORMATO.md`.

@@ -1,18 +1,29 @@
 // Editor state shared by tools, rendering and UI. Holds no DOM.
 import {
   createCel,
+  extractSelection,
+  floatingSelection,
+  floatingWrites,
   hexToPacked,
   History,
+  isSelectionEmpty,
+  PixelRecorder,
   type Cel,
   type Command,
+  type DitherPattern,
+  type FloatingImage,
   type Frame,
   type Layer,
   type PackedColor,
+  type PaintOptions,
   type Project,
+  type Selection,
+  type Symmetry,
 } from '@pixelforge/core';
 import type { Viewport } from './viewport';
 
-export type ToolId = 'pencil' | 'eraser' | 'fill' | 'eyedropper' | 'line' | 'rect' | 'ellipse' | 'move';
+export type ToolId =
+  'pencil' | 'eraser' | 'fill' | 'eyedropper' | 'line' | 'rect' | 'ellipse' | 'move' | 'select' | 'wand';
 
 export interface ToolOptions {
   /** Brush size 1-8 (pencil, eraser, line and shape outlines). */
@@ -22,6 +33,24 @@ export interface ToolOptions {
   /** Paint bucket: 0-255. */
   tolerance: number;
   contiguous: boolean;
+  /** Pencil at size 1: removes L-shaped corners. */
+  pixelPerfect: boolean;
+  dither: DitherPattern;
+  /** 0-1, for Bayer patterns. */
+  ditherDensity: number;
+  alphaLock: boolean;
+  onlyExisting: boolean;
+}
+
+/**
+ * Pixels lifted from the active cel (moved selection, paste, transform).
+ * They float over the layer until dropped; the recorder holds the lift so
+ * lift + drop become one undo step.
+ */
+export interface Floating {
+  image: FloatingImage;
+  recorder: PixelRecorder;
+  label: string;
 }
 
 export interface OnionSkin {
@@ -49,6 +78,7 @@ export type ChangeKind =
   | 'project'
   | 'onion'
   | 'playback'
+  | 'region'
   | 'status';
 
 export type ColorSlot = 'primary' | 'secondary';
@@ -72,7 +102,23 @@ export class Editor {
   /** Slot edited by the color panel. */
   activeSlot: ColorSlot = 'primary';
   tool: ToolId = 'pencil';
-  options: ToolOptions = { size: 1, filled: false, tolerance: 0, contiguous: true };
+  options: ToolOptions = {
+    size: 1,
+    filled: false,
+    tolerance: 0,
+    contiguous: true,
+    pixelPerfect: false,
+    dither: 'none',
+    ditherDensity: 0.5,
+    alphaLock: false,
+    onlyExisting: false,
+  };
+  symmetry: Symmetry;
+  /** Selected pixels of the canvas (marquee), or null when nothing is selected. */
+  selection: Selection | null = null;
+  /** Selection shown while a rectangle is being dragged, before it is applied. */
+  selectionPreview: Selection | null = null;
+  floating: Floating | null = null;
   onion: OnionSkin = { enabled: false, before: 1, after: 1, opacity: 0.35 };
   showGrid = true;
   /** True while the animation plays (set by Player). Onion skin is hidden meanwhile. */
@@ -88,6 +134,7 @@ export class Editor {
     this.project = project;
     this.activeLayerId = Editor.topLayerId(project);
     this.overlay = createCel(project.width, project.height);
+    this.symmetry = { mode: 'none', axisX2: project.width, axisY2: project.height };
   }
 
   private static topLayerId(project: Project): string {
@@ -147,6 +194,7 @@ export class Editor {
   }
 
   selectFrame(index: number, extendRange = false): void {
+    this.dropFloating();
     const clamped = Math.max(0, Math.min(index, this.project.frames.length - 1));
     this.frameRange = extendRange
       ? { from: Math.min(this.frameIndex, clamped), to: Math.max(this.frameIndex, clamped) }
@@ -157,6 +205,7 @@ export class Editor {
 
   selectLayer(layerId: string): void {
     if (!this.project.layers.some((l) => l.id === layerId)) return;
+    this.dropFloating();
     this.activeLayerId = layerId;
     this.emit('selection');
   }
@@ -175,6 +224,10 @@ export class Editor {
 
   /** Replaces the whole project (new or opened). Clears the history. */
   setProject(project: Project): void {
+    this.floating = null;
+    this.selection = null;
+    this.selectionPreview = null;
+    this.symmetry = { ...this.symmetry, axisX2: project.width, axisY2: project.height };
     this.project = project;
     this.frameIndex = 0;
     this.frameRange = null;
@@ -188,6 +241,7 @@ export class Editor {
   /** Records a change that is already applied (pixel strokes). */
   commit(command: Command | null): void {
     if (!command) return;
+    this.dropFloating();
     this.history.push(command);
     this.emit('history');
   }
@@ -195,16 +249,20 @@ export class Editor {
   /** Applies a structural command (layers, frames, tags) and records it. */
   run(command: Command | null): void {
     if (!command) return;
+    this.dropFloating();
     command.redo();
     this.history.push(command);
     this.afterStructureChange();
   }
 
   undo(): void {
+    // Undoing while pixels float first drops them, so undo cancels the move/paste.
+    this.dropFloating();
     if (this.history.undo()) this.afterStructureChange();
   }
 
   redo(): void {
+    this.dropFloating();
     if (this.history.redo()) this.afterStructureChange();
   }
 
@@ -247,6 +305,8 @@ export class Editor {
   }
 
   setTool(tool: ToolId): void {
+    // Selection tools keep floating pixels so they can still be moved.
+    if (tool !== 'select' && tool !== 'wand' && tool !== 'move') this.dropFloating();
     this.tool = tool;
     this.emit('tool');
   }
@@ -259,6 +319,109 @@ export class Editor {
   setOnion(changes: Partial<OnionSkin>): void {
     this.onion = { ...this.onion, ...changes };
     this.emit('onion');
+  }
+
+  setSymmetry(changes: Partial<Symmetry>): void {
+    this.symmetry = { ...this.symmetry, ...changes };
+    this.emit('view');
+    this.emit('tool');
+  }
+
+  /** Painting filters for the current tool. The eraser ignores the alpha masks. */
+  paintOptions(erase = false): PaintOptions {
+    const { dither, ditherDensity, alphaLock, onlyExisting } = this.options;
+    return {
+      symmetry: this.symmetry,
+      dither,
+      ditherDensity,
+      alphaLock: erase ? false : alphaLock,
+      onlyExisting: erase ? false : onlyExisting,
+    };
+  }
+
+  // --- Selection and floating pixels -------------------------------------------
+
+  /** True if canvas pixel (x, y) is selected, or there is no selection (everything is paintable). */
+  inSelection(index: number): boolean {
+    return !this.selection || this.selection.mask[index] === 1;
+  }
+
+  setSelection(selection: Selection | null): void {
+    this.dropFloating();
+    this.selection = selection && !isSelectionEmpty(selection) ? selection : null;
+    this.selectionPreview = null;
+    this.emit('region');
+  }
+
+  /** The selection outline to show: the floating pixels' shape, a rectangle being dragged, or the selection. */
+  get visibleSelection(): Selection | null {
+    if (this.floating) return floatingSelection(this.floating.image, this.project.width, this.project.height);
+    return this.selectionPreview ?? this.selection;
+  }
+
+  /**
+   * Lifts the selected pixels of the active cel into floating pixels,
+   * clearing them underneath. Returns false if there is nothing to lift.
+   */
+  liftSelection(label: string): boolean {
+    if (this.floating) return true;
+    if (!this.selection) return false;
+    const cel = this.editableCel();
+    if (!cel) return false;
+    const image = extractSelection(cel, this.selection);
+    if (!image) return false;
+    const recorder = new PixelRecorder(cel);
+    this.selection.mask.forEach((selected, index) => {
+      if (selected) recorder.setIndex(index, 0);
+    });
+    this.floating = { image, recorder, label };
+    this.emit('pixels');
+    this.emit('region');
+    return true;
+  }
+
+  /** Starts floating pixels that were not lifted from this cel (paste). */
+  startFloating(image: FloatingImage, label: string): boolean {
+    this.dropFloating();
+    const cel = this.editableCel();
+    if (!cel) return false;
+    this.floating = { image, recorder: new PixelRecorder(cel), label };
+    this.emit('pixels');
+    this.emit('region');
+    return true;
+  }
+
+  /** Replaces the floating image (move, flip, rotate). */
+  updateFloating(image: FloatingImage): void {
+    if (!this.floating) return;
+    this.floating = { ...this.floating, image };
+    this.emit('pixels');
+    this.emit('region');
+  }
+
+  /**
+   * Writes floating pixels into their cel and records lift + drop as one undo
+   * step. With `discard`, the pixels are thrown away (cut, delete).
+   */
+  dropFloating(discard = false): void {
+    const floating = this.floating;
+    if (!floating) return;
+    this.floating = null;
+    const { cel } = floating.recorder;
+    if (!discard) {
+      for (const [index, color] of floatingWrites(floating.image, cel.width, cel.height)) {
+        floating.recorder.setIndex(index, color);
+      }
+      this.selection = floatingSelection(floating.image, cel.width, cel.height);
+      if (isSelectionEmpty(this.selection)) this.selection = null;
+    }
+    const command = floating.recorder.commit(floating.label);
+    if (command) {
+      this.history.push(command);
+      this.emit('history');
+    }
+    this.emit('pixels');
+    this.emit('region');
   }
 
   setViewport(viewport: Viewport): void {

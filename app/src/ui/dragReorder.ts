@@ -6,6 +6,20 @@ export function dropIndex(centers: number[], from: number, pointer: number): num
   return centers.filter((center, i) => i !== from && center < pointer).length;
 }
 
+/** Grid version: the item whose center is closest to the pointer. */
+export function nearestIndex(centers: [number, number][], x: number, y: number): number {
+  let best = 0;
+  let bestDistance = Infinity;
+  centers.forEach(([cx, cy], i) => {
+    const distance = (cx - x) ** 2 + (cy - y) ** 2;
+    if (distance < bestDistance) {
+      best = i;
+      bestDistance = distance;
+    }
+  });
+  return best;
+}
+
 /**
  * Reordering by dragging with mouse, pen or finger (HTML drag-and-drop does
  * not work with touch). The handle starts the drag.
@@ -16,7 +30,8 @@ export function enableDragReorder(options: {
   items: () => HTMLElement[];
   /** Visual position of the dragged item. */
   index: number;
-  axis: 'x' | 'y';
+  /** 'grid': items wrap in rows (palette swatches); the drop goes to the nearest item. */
+  axis: 'x' | 'y' | 'grid';
   onDrop: (from: number, to: number) => void;
 }): void {
   const { handle, axis, index } = options;
@@ -27,15 +42,19 @@ export function enableDragReorder(options: {
     event.stopPropagation();
     handle.setPointerCapture(event.pointerId);
     const items = options.items();
-    const centers = items.map((item) => {
+    const points = items.map((item): [number, number] => {
       const rect = item.getBoundingClientRect();
-      return axis === 'x' ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
+      return [rect.left + rect.width / 2, rect.top + rect.height / 2];
     });
+    const centers = points.map(([x, y]) => (axis === 'x' ? x : y));
     items[index]?.classList.add('dragging');
     let target = index;
 
     const onMove = (e: PointerEvent): void => {
-      target = dropIndex(centers, index, axis === 'x' ? e.clientX : e.clientY);
+      target =
+        axis === 'grid'
+          ? nearestIndex(points, e.clientX, e.clientY)
+          : dropIndex(centers, index, axis === 'x' ? e.clientX : e.clientY);
       // Highlight the item the dragged one will land next to.
       items.forEach((item, i) => item.classList.toggle('drop-target', i === target && i !== index));
     };

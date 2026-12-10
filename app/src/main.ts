@@ -1,4 +1,4 @@
-import { createProject, ProjectValidationError } from '@pixelforge/core';
+import { createProject, PRESET_PALETTES, ProjectValidationError, type NewProjectOptions } from '@pixelforge/core';
 import { Editor } from './editor';
 import { attachCanvasInput } from './input/canvasInput';
 import { attachShortcuts } from './input/shortcuts';
@@ -8,6 +8,7 @@ import { Renderer } from './render/renderer';
 import './styles.css';
 import { mountColorPanel } from './ui/colorPanel';
 import { mountLayersPanel } from './ui/layersPanel';
+import { mountPalettePanel } from './ui/palettePanel';
 import { createNewProjectDialog } from './ui/newProjectDialog';
 import { mountPreviewWindow } from './ui/previewWindow';
 import { mountTimeline } from './ui/timeline';
@@ -24,7 +25,12 @@ function query<T extends HTMLElement>(selector: string): T {
 
 const canvas = query<HTMLCanvasElement>('#canvas');
 const status = query<HTMLElement>('#status');
-const editor = new Editor(createProject({ name: 'Sin título', width: 32, height: 32 }));
+/** New projects start with a preset palette so there is something to pick from. */
+const newProject = (options: NewProjectOptions) => ({
+  ...createProject(options),
+  palette: [...(PRESET_PALETTES[0]?.colors ?? [])],
+});
+const editor = new Editor(newProject({ name: 'Sin título', width: 32, height: 32 }));
 const storage = createStorage();
 const newProjectDialog = createNewProjectDialog();
 let saveTarget: SaveTarget | null = null;
@@ -55,7 +61,7 @@ const actions = {
     if (!confirmDiscard()) return;
     const values = await newProjectDialog.ask();
     if (!values) return;
-    editor.setProject(createProject(values));
+    editor.setProject(newProject(values));
     saveTarget = null;
     fit();
   },
@@ -103,6 +109,7 @@ mountTopBar(query('#topbar'), editor, {
 });
 mountToolbar(query('#toolbar'), editor);
 mountColorPanel(query('#color-panel'), editor);
+mountPalettePanel(query('#palette-panel'), editor);
 mountToolOptions(query('#tool-options'), editor);
 mountLayersPanel(query('#layers-panel'), editor);
 const preview = mountPreviewWindow(query('.stage'), editor);
@@ -149,3 +156,6 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 fit();
+
+// Development only: lets the end-to-end check read editor state. Not included in the build.
+if (import.meta.env.DEV) Object.assign(window, { pixelforge: editor });
