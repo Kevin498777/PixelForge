@@ -1,5 +1,6 @@
 // Platform layer for opening and saving projects. The rest of the app only sees
-// ProjectStorage; Phase 7 adds an Android implementation next to these.
+// ProjectStorage: folders (Chrome, Edge), .zip downloads (other browsers) or the
+// device's Documents folder (Android app).
 import {
   parseProjectJson,
   PROJECT_JSON,
@@ -12,9 +13,12 @@ import {
   type ProjectFiles,
 } from '@pixelforge/core';
 import { download, pickFile, safeName } from './files';
+import { deviceFileExists, isNative, writeDeviceFile } from './native';
 
 /** Where a project was opened from or saved to, so "Guardar" can write there again. Opaque to the UI. */
-export type SaveTarget = { readonly kind: 'folder'; readonly dir: FileSystemDirectoryHandle };
+export type SaveTarget =
+  | { readonly kind: 'folder'; readonly dir: FileSystemDirectoryHandle }
+  | { readonly kind: 'device'; readonly name: string };
 
 export interface OpenResult {
   project: Project;
@@ -22,15 +26,15 @@ export interface OpenResult {
 }
 
 export interface ProjectStorage {
-  /** "folder": real pixproj folders on disk. "zip": import and download .zip files. */
-  readonly mode: 'folder' | 'zip';
+  /** "folder": pixproj folders on disk. "zip": import and download .zip. "device": .zip in Documents/PixelForge (Android). */
+  readonly mode: 'folder' | 'zip' | 'device';
   /** Asks the person for a project. Null if they cancelled. */
   open(): Promise<OpenResult | null>;
   /**
    * Saves to `target`, or asks where if it is null. Resolves to null if the
    * person cancelled; otherwise to the target to reuse next time (null for downloads).
    */
-  save(project: Project, target: SaveTarget | null): Promise<{ target: SaveTarget | null } | null>;
+  save(project: Project, target: SaveTarget | null): Promise<{ target: SaveTarget | null; message: string } | null>;
 }
 
 /** Largest .zip accepted when importing. */
@@ -109,7 +113,7 @@ function createFolderStorage(picker: Required<DirectoryPickerWindow>): ProjectSt
     async save(project, target) {
       // Encode (and validate) before touching the disk, so an invalid project writes nothing.
       const files = projectToFiles(project, purePngCodec);
-      let dir = target?.dir;
+      let dir = target?.kind === 'folder' ? target.dir : undefined;
       if (!dir) {
         try {
           dir = await picker.showDirectoryPicker({ mode: 'readwrite', id: 'pixproj' });
@@ -127,7 +131,7 @@ function createFolderStorage(picker: Required<DirectoryPickerWindow>): ProjectSt
       }
       await ensureWritable(dir);
       for (const [path, bytes] of files) await writeFileAt(dir, path, bytes);
-      return { target: { kind: 'folder', dir } };
+      return { target: { kind: 'folder', dir }, message: 'Proyecto guardado' };
     },
   };
 }
@@ -137,21 +141,54 @@ function createFolderStorage(picker: Required<DirectoryPickerWindow>): ProjectSt
 function createZipStorage(): ProjectStorage {
   return {
     mode: 'zip',
-    async open() {
-      const file = await pickFile('.zip,application/zip');
-      if (!file) return null;
-      if (file.size > MAX_ZIP_FILE_BYTES)
-        throw new Error(`El archivo es demasiado grande (máximo ${MAX_ZIP_FILE_BYTES} bytes)`);
-      return { project: projectFromZip(new Uint8Array(await file.arrayBuffer()), purePngCodec), target: null };
-    },
+    open: openZip,
     save(project) {
       download(projectToZip(project, purePngCodec), `${safeName(project.name)}.pixproj.zip`, 'application/zip');
-      return Promise.resolve({ target: null });
+      return Promise.resolve({ target: null, message: 'Proyecto descargado como .zip' });
+    },
+  };
+}
+
+/** Asks for a .zip with the file picker (the system one on Android) and reads it. */
+async function openZip(): Promise<OpenResult | null> {
+  const file = await pickFile('.zip,application/zip');
+  if (!file) return null;
+  if (file.size > MAX_ZIP_FILE_BYTES)
+    throw new Error(`El archivo es demasiado grande (máximo ${MAX_ZIP_FILE_BYTES} bytes)`);
+  return { project: projectFromZip(new Uint8Array(await file.arrayBuffer()), purePngCodec), target: null };
+}
+
+// --- Android app: Documents/PixelForge -----------------------------------------
+
+/**
+ * Projects are .pixproj.zip files in the device's Documents/PixelForge, where any
+ * file manager (and a USB cable) can reach them. "Abrir" uses the system picker,
+ * so a .zip from Drive or Downloads opens too; to send one elsewhere, use
+ * Exportar > Proyecto (.zip), which opens the share sheet.
+ */
+function createDeviceStorage(): ProjectStorage {
+  return {
+    mode: 'device',
+    open: openZip,
+    async save(project, target) {
+      const bytes = projectToZip(project, purePngCodec);
+      let name = target?.kind === 'device' ? target.name : `${safeName(project.name)}.pixproj.zip`;
+      // A new name never replaces another project without asking.
+      if (target?.kind !== 'device') {
+        while ((await deviceFileExists(name)) && !confirm(`Ya existe Documentos/PixelForge/${name}. ¿Reemplazarlo?`)) {
+          const other = prompt('Otro nombre para guardar en Documentos/PixelForge:', name);
+          if (!other) return null;
+          name = `${safeName(other.replace(/(\.pixproj)?\.zip$/i, ''))}.pixproj.zip`;
+        }
+      }
+      const path = await writeDeviceFile(name, bytes);
+      return { target: { kind: 'device', name }, message: `Guardado en ${path}` };
     },
   };
 }
 
 export function createStorage(): ProjectStorage {
+  if (isNative()) return createDeviceStorage();
   const picker = window as Window & DirectoryPickerWindow;
   if (typeof picker.showDirectoryPicker === 'function') {
     return createFolderStorage({ showDirectoryPicker: picker.showDirectoryPicker.bind(window) });

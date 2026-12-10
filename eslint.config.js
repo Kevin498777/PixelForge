@@ -4,7 +4,15 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', 'skill/pixelforge/scripts/pixelforge.mjs'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      'skill/pixelforge/scripts/pixelforge.mjs',
+      'app/android/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

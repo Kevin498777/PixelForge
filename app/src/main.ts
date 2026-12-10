@@ -9,6 +9,7 @@ import { Editor } from './editor';
 import { attachCanvasInput } from './input/canvasInput';
 import { attachShortcuts } from './input/shortcuts';
 import { Autosave, findRecovery, loadRecent, markRecentSaved } from './platform/autosave';
+import { appReady, isNative, setImmersive } from './platform/native';
 import { registerServiceWorker } from './platform/pwa';
 import { createStorage, type SaveTarget } from './platform/storage';
 import { Player } from './playback/player';
@@ -128,7 +129,7 @@ const actions = {
       saveTarget = result.target;
       editor.markSaved();
       autosave.saved(result.target);
-      editor.notify(storage.mode === 'folder' ? 'Proyecto guardado' : 'Proyecto descargado como .zip');
+      editor.notify(result.message);
     } catch (error) {
       showError('guardar el proyecto', error);
     }
@@ -152,6 +153,21 @@ const stepFrame = (direction: 1 | -1): void => {
 
 new Renderer(canvas, editor);
 const imageDialog = createImageDialog(editor);
+/**
+ * Full screen: immersive mode (no status or navigation bar) in the Android app,
+ * the Fullscreen API in browsers that have it. Off on iPhone Safari.
+ */
+const fullscreen = {
+  available: isNative() || document.fullscreenEnabled,
+  immersive: false,
+  toggle(): Promise<boolean> {
+    if (isNative()) {
+      return setImmersive(!fullscreen.immersive).then((on) => (fullscreen.immersive = on));
+    }
+    const leave = !!document.fullscreenElement;
+    return (leave ? document.exitFullscreen() : document.documentElement.requestFullscreen()).then(() => !leave);
+  },
+};
 const transformDialog = createTransformDialog(editor);
 const videoDialog = createVideoDialog(editor);
 const exportDialog = createExportDialog(editor, videoDialog.open);
@@ -167,6 +183,7 @@ mountTopBar(query('#topbar'), editor, {
   video: videoDialog.open,
   exportImage: exportDialog.open,
   importFile: () => void importDialog.open(),
+  fullscreen: fullscreen.available ? fullscreen.toggle : null,
 });
 mountToolbar(query('#toolbar'), editor);
 mountColorPanel(query('#color-panel'), editor);
@@ -277,3 +294,10 @@ void (async () => {
 
 // Development only: lets the end-to-end check read editor state. Not included in the build.
 if (import.meta.env.DEV) Object.assign(window, { pixelforge: editor });
+
+// Android app: hide the launch screen once the editor is on screen.
+if (isNative()) {
+  requestAnimationFrame(() => {
+    void appReady().catch(() => undefined);
+  });
+}

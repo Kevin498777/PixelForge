@@ -143,7 +143,7 @@ export class Autosave {
   async track(target: SaveTarget | null, recentId?: string): Promise<void> {
     this.cancel();
     this.id = recentId ?? newId();
-    this.dir = target?.dir;
+    this.dir = target?.kind === 'folder' ? target.dir : undefined;
     if (!recentId && this.dir && this.available) {
       try {
         for (const r of await listRecent()) {
@@ -162,7 +162,7 @@ export class Autosave {
 
   /** The project was saved to a file (maybe to a new folder). */
   saved(target: SaveTarget | null): void {
-    if (target) this.dir = target.dir;
+    if (target?.kind === 'folder') this.dir = target.dir;
     this.flush();
   }
 

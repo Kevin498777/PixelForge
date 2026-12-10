@@ -7,9 +7,20 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "cap:sync": "node scripts/android.mjs sync",
+    "android:debug": "node scripts/android.mjs debug",
+    "android:release": "node scripts/android.mjs release"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/splash-screen": "^8.0.2",
     "@pixelforge/core": "*"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
   }
 }

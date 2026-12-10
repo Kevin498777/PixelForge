@@ -52,6 +52,10 @@ Estado: **Fase 1** (editor base: un frame y una capa).
 - Instalar como app: en Chrome, Edge o Android, "Instalar PixelForge" desde el menú del navegador (en iPhone, "Agregar a inicio" en Safari). Funciona sin conexión una vez abierta. Cuando hay una versión nueva aparece "Actualizar".
 - Celular y tableta: debajo de 900 px de ancho las herramientas pasan a una barra abajo, el panel lateral se abre con su botón (arriba a la izquierda) y la línea de tiempo se puede ocultar. Un dedo dibuja; dos dedos hacen zoom y mueven; un toque rápido con dos dedos deshace y con tres rehace. Con lápiz óptico, la opción "Presión del lápiz óptico" cambia el tamaño del pincel según la presión.
 
+## App Android
+
+La misma app empaquetada con Capacitor. Guarda proyectos en Documentos/PixelForge, exporta con el menú Compartir y tiene modo de pantalla completa. Cómo compilar el APK, firmarlo e instalarlo (o descargarlo de GitHub Actions): [docs/ANDROID.md](docs/ANDROID.md).
+
 ## Skill de Claude Code
 
 La skill `pixelforge` deja que Claude Code revise y mejore animaciones de proyectos pixproj: renderiza los frames para mirarlos, dibuja píxel a píxel, maneja frames, genera intermedios y ajusta la paleta, siempre con respaldo previo. Instalación paso a paso (Windows, macOS y Linux): [docs/INSTALAR-SKILL.md](docs/INSTALAR-SKILL.md). Comandos: [skill/pixelforge/SKILL.md](skill/pixelforge/SKILL.md).
@@ -70,6 +74,7 @@ npm run lint     # ESLint + Prettier
 npm run build    # comprueba tipos y compila la app
 npm run bench    # benchmark de /core (proyecto de 128x128, 8 capas, 24 frames)
 npm run icons -w app   # vuelve a dibujar los íconos de la app (solo si cambia el dibujo)
+npm run android:debug  # APK de depuración (requiere Android Studio; ver docs/ANDROID.md)
 npm run build:skill    # vuelve a empaquetar la CLI de la skill (skill/pixelforge/scripts/pixelforge.mjs)
 ```
 

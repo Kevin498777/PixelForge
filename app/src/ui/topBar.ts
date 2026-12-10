@@ -13,6 +13,8 @@ export interface TopBarActions {
   video: () => void;
   exportImage: () => void;
   importFile: () => void;
+  /** Toggles full screen and resolves to the new state; null where full screen is not possible. */
+  fullscreen: (() => Promise<boolean>) | null;
 }
 
 /** File actions, undo/redo, zoom and grid toggle, plus the project title. */
@@ -32,6 +34,20 @@ export function mountTopBar(container: HTMLElement, editor: Editor, actions: Top
     editor.emit('view');
   });
   const title = el('span', { class: 'project-title' });
+  const toggleFullscreen = actions.fullscreen;
+  const fullscreen = toggleFullscreen
+    ? iconButton('Pantalla completa', null, ICONS['fullscreen'] ?? '', () => {
+        toggleFullscreen().then(
+          (on) => fullscreen?.setAttribute('aria-pressed', String(on)),
+          () => editor.notify('No se pudo cambiar a pantalla completa'),
+        );
+      })
+    : null;
+  fullscreen?.setAttribute('aria-pressed', 'false');
+  // Leaving browser full screen with Esc or a gesture also updates the button.
+  document.addEventListener('fullscreenchange', () =>
+    fullscreen?.setAttribute('aria-pressed', String(!!document.fullscreenElement)),
+  );
 
   // Small screens: the side panel is a drawer and the timeline can be folded.
   const app = container.closest('.app');
@@ -69,7 +85,12 @@ export function mountTopBar(container: HTMLElement, editor: Editor, actions: Top
     textButton('Recientes', null, actions.recent),
     iconButton('Imagen: tamaño del lienzo, escalar y contorno', null, ICONS['canvasSize'] ?? '', actions.image),
     iconButton('Importar PNG, spritesheet, GIF o proyecto .zip', 'Ctrl+I', ICONS['import'] ?? '', actions.importFile),
-    iconButton('Exportar PNG, spritesheet, GIF o secuencia', 'Ctrl+E', ICONS['export'] ?? '', actions.exportImage),
+    iconButton(
+      'Exportar PNG, spritesheet, GIF, secuencia o proyecto .zip',
+      'Ctrl+E',
+      ICONS['export'] ?? '',
+      actions.exportImage,
+    ),
     iconButton('Exportar video', null, ICONS['video'] ?? '', actions.video),
     el('span', { class: 'separator' }),
     undo,
@@ -80,6 +101,7 @@ export function mountTopBar(container: HTMLElement, editor: Editor, actions: Top
     iconButton('Acercar', '+', ICONS['zoomIn'] ?? '', () => actions.zoom(1)),
     iconButton('Ajustar a la pantalla', '0', ICONS['fit'] ?? '', actions.fit),
     grid,
+    ...(fullscreen ? [fullscreen] : []),
     title,
   );
 

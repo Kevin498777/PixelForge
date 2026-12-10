@@ -1,5 +1,6 @@
-// Registers the service worker (only in the build, over http/https) and offers
-// to reload when a new version has been downloaded.
+// Registers the service worker (only in the build, over http/https, not in the
+// Android app) and offers to reload when a new version has been downloaded.
+import { isNative } from './native';
 /**
  * `showUpdate` shows the offer; its `apply` runs `beforeReload` (e.g. write the
  * autosave, so unsaved work is offered for recovery after the reload) and then
@@ -9,7 +10,10 @@ export function registerServiceWorker(
   beforeReload: () => Promise<void>,
   showUpdate: (apply: () => void) => void,
 ): void {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  // The Android app serves its files from the APK (https://localhost): no service worker there.
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !location.protocol.startsWith('http') || isNative()) {
+    return;
+  }
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('./sw.js')

@@ -1,0 +1,21 @@
+{
+  "appId": "com.pixelforge.app",
+  "appName": "PixelForge",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#16181d"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "launchFadeOutDuration": 200,
+      "backgroundColor": "#16181d",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}

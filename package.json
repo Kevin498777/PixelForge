@@ -9,6 +9,9 @@
   "scripts": {
     "dev": "npm run dev -w app",
     "build": "npm run build -w core && npm run build -w app && npm run build:skill",
+    "cap:sync": "npm run cap:sync -w app",
+    "android:debug": "npm run android:debug -w app",
+    "android:release": "npm run android:release -w app",
     "build:skill": "tsc -p skill/tsconfig.json && vite build --config skill/vite.config.ts --logLevel warn",
     "test": "vitest run",
     "test:watch": "vitest",

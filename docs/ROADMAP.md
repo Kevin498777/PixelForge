@@ -12,8 +12,8 @@ El detalle de cada fase está en `Prompts para Claude Code Editor de Pixel Art +
 | 4 | Exportar e importar: PNG, spritesheet + JSON, GIF, secuencias | Hecha |
 | 5 | PWA, interfaz táctil, gestos, autoguardado, rendimiento | Hecha |
 | 6 | Skill de Claude Code | Hecha |
-| 7 | APK de Android con Capacitor | Siguiente |
-| 8 | Pulido, pruebas end-to-end y documentación | Pendiente |
+| 7 | APK de Android con Capacitor | Hecha |
+| 8 | Pulido, pruebas end-to-end y documentación | Siguiente |
 
 ## Fase 3b: herramientas extra
 
@@ -37,3 +37,9 @@ Pedidas el 2026-12-09 para que el editor tenga un repertorio tan completo como u
 ## Mejoras futuras
 
 *(Se completará en la Fase 8.)*
+
+Anotado en la Fase 7:
+
+- Android: el botón Atrás del sistema cierra la app (el autoguardado conserva el trabajo); podría cerrar diálogos y el panel primero.
+- Android: Recientes no recuerda el archivo de Documentos/PixelForge de cada proyecto; al reabrir desde Recientes, Guardar vuelve a preguntar si reemplaza el archivo con ese nombre.
+- Pasar a Capacitor 9 cuando el equipo use Node 24.

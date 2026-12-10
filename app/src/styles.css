@@ -57,6 +57,11 @@ body {
   overflow-x: auto;
 }
 
+/* Buttons keep their size at every width (the bar scrolls); only the title shrinks. */
+.topbar > * {
+  flex: none;
+}
+
 .toolbar {
   grid-area: tools;
   display: flex;
@@ -176,10 +181,14 @@ button {
   color: var(--muted);
 }
 
-.project-title {
+.topbar > .project-title {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
   padding: 0 8px;
+  overflow: hidden;
   color: var(--muted);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -914,10 +923,6 @@ textarea {
 
   .app.timeline-closed .timeline {
     display: none;
-  }
-
-  .topbar > * {
-    flex: none;
   }
 
   .topbar .project-title {

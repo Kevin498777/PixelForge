@@ -8,16 +8,19 @@ import {
   hexToPacked,
   MAX_EXPORT_SCALE,
   playSequence,
+  projectToZip,
+  purePngCodec,
   renderFrame,
   sequenceFileNames,
   type Cel,
   type SheetLayout,
 } from '@pixelforge/core';
 import type { Editor } from '../editor';
-import { download, safeName } from '../platform/files';
+import { download, safeName, saveFiles } from '../platform/files';
+import { isNative } from '../platform/native';
 import { el } from './dom';
 
-type Format = 'png' | 'sheet' | 'gif' | 'sequence';
+type Format = 'png' | 'sheet' | 'gif' | 'sequence' | 'project';
 
 interface ExportSettings {
   format: Format;
@@ -47,7 +50,7 @@ function loadSettings(): ExportSettings {
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<ExportSettings>;
     const s = { ...DEFAULTS, ...stored };
-    const formats: Format[] = ['png', 'sheet', 'gif', 'sequence'];
+    const formats: Format[] = ['png', 'sheet', 'gif', 'sequence', 'project'];
     const layouts: SheetLayout[] = ['horizontal', 'vertical', 'grid'];
     return {
       format: formats.includes(s.format) ? s.format : DEFAULTS.format,
@@ -82,6 +85,7 @@ export function createExportDialog(editor: Editor, openVideo: () => void): { ope
     ['sheet', 'Spritesheet PNG + JSON'],
     ['gif', 'GIF animado'],
     ['sequence', 'Secuencia de PNG (.zip)'],
+    ['project', 'Proyecto completo (.pixproj.zip)'],
   ]);
   const range = el('select', { 'aria-label': 'Frames' });
   const scale = select(
@@ -105,6 +109,7 @@ export function createExportDialog(editor: Editor, openVideo: () => void): { ope
   const save = el('button', { type: 'submit', class: 'text-button primary' }, 'Exportar');
 
   const rangeRow = el('label', { class: 'field' }, 'Frames', range);
+  let imageRow: HTMLElement;
   const sheetRow = el(
     'div',
     { class: 'field-row' },
@@ -119,7 +124,7 @@ export function createExportDialog(editor: Editor, openVideo: () => void): { ope
     el('h2', {}, 'Exportar'),
     el('label', { class: 'field' }, 'Formato', format),
     rangeRow,
-    el(
+    (imageRow = el(
       'div',
       { class: 'field-row' },
       el('label', { class: 'field' }, 'Escala', scale),
@@ -134,7 +139,7 @@ export function createExportDialog(editor: Editor, openVideo: () => void): { ope
           background,
         ),
       ),
-    ),
+    )),
     sheetRow,
     loopRow,
     preview,
@@ -186,7 +191,8 @@ export function createExportDialog(editor: Editor, openVideo: () => void): { ope
     window.clearTimeout(animation);
     const s = settings();
     const project = editor.project;
-    rangeRow.hidden = s.format === 'png';
+    rangeRow.hidden = s.format === 'png' || s.format === 'project';
+    imageRow.hidden = s.format === 'project';
     sheetRow.hidden = s.format !== 'sheet';
     columns.disabled = s.layout !== 'grid';
     loopRow.hidden = s.format !== 'gif';
@@ -197,6 +203,13 @@ export function createExportDialog(editor: Editor, openVideo: () => void): { ope
       // Storage full or blocked: the settings just are not remembered.
     }
     try {
+      if (s.format === 'project') {
+        showOnPreview(renderFrame(project, editor.frameIndex, { scale: 1, background: null }));
+        info.textContent = `Todo el proyecto (capas, frames, tags y paleta) en un .zip que se abre con Abrir, aquí o en otro equipo.${
+          isNative() ? ' Se abre el menú Compartir: elige Drive, Archivos u otra app.' : ''
+        }`;
+        return;
+      }
       const list = s.format === 'png' ? [editor.frameIndex] : frames();
       const w = project.width * s.scale;
       const h = project.height * s.scale;
@@ -249,14 +262,18 @@ export function createExportDialog(editor: Editor, openVideo: () => void): { ope
       );
     } else if (s.format === 'sheet') {
       const { image, json } = buildSpritesheet(project, frames(), { ...s, background: bg }, `${name}.png`);
-      download(encodePng(image), `${name}.png`, 'image/png');
-      download(JSON.stringify(json, null, 2), `${name}.json`, 'application/json');
+      void saveFiles([
+        { content: encodePng(image), name: `${name}.png`, type: 'image/png' },
+        { content: JSON.stringify(json, null, 2), name: `${name}.json`, type: 'application/json' },
+      ]);
     } else if (s.format === 'gif') {
       const gifFrames = frames().map((index) => ({
         cel: renderFrame(project, index, { scale: s.scale, background: bg }),
         delay: project.frames[index]?.duration ?? 100,
       }));
       download(encodeGif(gifFrames, { repeat: s.loop ? 0 : -1 }), `${name}.gif`, 'image/gif');
+    } else if (s.format === 'project') {
+      download(projectToZip(project, purePngCodec), `${base}.pixproj.zip`, 'application/zip');
     } else {
       download(
         exportPngSequence(project, frames(), { scale: s.scale, background: bg }),
