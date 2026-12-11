@@ -270,7 +270,7 @@ describe('propiedades del modelo', () => {
         const history = new History();
         for (const [kind, a, b] of ops) {
           const n = project.frames.length;
-          let command: Command | null = null;
+          let command: Command | null;
           if (kind === 0) command = addFrame(project, a % (n + 1)).command;
           else if (kind === 1 && n > 1) command = removeFrame(project, a % n);
           else if (kind === 2) command = duplicateFrame(project, a % n).command;
