@@ -126,3 +126,19 @@ export async function multiTouch(
 
 export const canUndo = (page: Page) => button(page, 'Deshacer').isEnabled();
 export const canRedo = (page: Page) => button(page, 'Rehacer').isEnabled();
+
+/** Share of the canvas showing the image (its transparent checkerboard), from 0 to 1. */
+export async function imageCoverage(page: Page): Promise<number> {
+  return page.locator('#canvas').evaluate((node) => {
+    const canvas = node as HTMLCanvasElement;
+    const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
+    if (!data) return 0;
+    let image = 0;
+    for (let i = 0; i < data.length; i += 4 * 7) {
+      // Checkerboard squares are #5a5d66 and #44464e (renderer.ts).
+      const r = data[i] ?? 0;
+      if ((r === 0x5a && data[i + 1] === 0x5d) || (r === 0x44 && data[i + 1] === 0x46)) image++;
+    }
+    return image / (data.length / (4 * 7));
+  });
+}

@@ -50,6 +50,7 @@ Bugs encontrados por las pruebas nuevas y corregidos (cada uno con su prueba):
 10. Sin conexión la app no abría si el servidor manda `Vary: Origin` (lo hacen `vite preview` y muchos hostings): el service worker no encontraba los archivos guardados.
 11. En la primera visita la página se recargaba sola al activarse el service worker, interrumpiendo el primer dibujo.
 12. Celular y APK: pellizcar (también sobre el lienzo, en el WebView de Android) agrandaba la página entera y los paneles quedaban fuera de la pantalla. La página ya no hace zoom (`user-scalable=no` y `touch-action: pan-x pan-y`); el lienzo conserva su propio zoom. Reportado por Anne.
+13. Celular y APK: el lienzo desaparecía al pellizcar. Al levantar un dedo antes que el otro, el que quedaba se medía contra la distancia vieja de los dos dedos: la imagen se encogía al mínimo y salía volando de la pantalla. Ahora el pellizco vuelve a empezar cada vez que se pone o se quita un dedo (`app/src/input/pinch.ts`, con pruebas) y ningún gesto deja la imagen fuera de la vista (`keepImageVisible`). "Ajustar a la pantalla" la recentra. Reportado por Anne.
 
 Rendimiento (`npm run bench`, laptop de desarrollo, Node 22):
 
