@@ -222,6 +222,18 @@ En macOS: `base64 -i ~/keystores/pixelforge-release.jks | pbcopy`.
 Los secretos no se ven en los registros. El workflow escribe la keystore en una carpeta temporal y la borra al
 terminar. Sin secretos, el workflow solo compila el APK de depuración.
 
+## 5b. Prueba automática en el emulador
+
+`npm run android:e2e` instala el APK de depuración en el único dispositivo que muestre `adb devices` (emulador o teléfono con depuración USB) y lo maneja con toques reales: tutorial, pintar y guardar, deshacer con dos dedos y rehacer con tres, balde con zoom, botón Atrás, recuperar el trabajo después de que Android cierra la app, girar, pantalla completa, Compartir, Abrir, Recientes, memoria y que no haya errores ni avisos de "no responde". Lee los archivos guardados con la CLI de la skill.
+
+Borra los datos de la app y escribe `Documentos/PixelForge/e2e-*.pixproj.zip`, así que úsalo en un emulador o en un teléfono donde eso no importe. Para arrancar el emulador sin ventana:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone_API_36.1 -no-window -no-snapshot -gpu host
+```
+
+`-gpu host` usa la tarjeta gráfica; sin ella el emulador dibuja por software y puede mostrar avisos de "no responde" que no son de la app.
+
 ## 6. Problemas comunes
 
 | Problema | Causa y solución |

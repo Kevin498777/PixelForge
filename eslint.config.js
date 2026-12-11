@@ -54,7 +54,7 @@ export default tseslint.config(
   },
   // Tests index fixtures they just built; `!` is clearer there than guards.
   {
-    files: ['core/test/**/*.ts', 'app/test/**/*.ts', 'e2e/**/*.ts'],
+    files: ['core/test/**/*.ts', 'app/test/**/*.ts', 'e2e/**/*.ts', 'bench/**/*.ts'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   prettier,

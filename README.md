@@ -2,11 +2,39 @@
 
 Editor de pixel art para PC (PWA) y Android (Capacitor), con una skill de Claude Code que lee y modifica proyectos `.pixproj` para crear y mejorar animaciones.
 
-Estado: **Fase 1** (editor base: un frame y una capa).
+Estado: **versión 1 completa** (fases 0 a 8). Lo que sigue está en [docs/ROADMAP.md](docs/ROADMAP.md).
+
+![Editor en el escritorio con el proyecto de ejemplo](docs/img/escritorio.png)
+
+<p>
+  <img src="docs/img/celular.png" alt="Editor en un celular" width="260">
+  <img src="docs/img/celular-panel.png" alt="Panel de color y paleta en el celular" width="260">
+</p>
+
+## Empezar en 5 minutos
+
+1. **Editor web**: `npm install` y `npm run dev`, y abre la dirección que muestra la terminal. Para la versión final, `npm run build` deja la app en `app/dist`, lista para cualquier hosting estático (o `npm run preview -w app` para probarla). La primera vez aparece un tutorial corto; los atajos y gestos están siempre en el botón **?**.
+2. **Como app en la PC o el celular**: abre el editor en Chrome o Edge y elige "Instalar PixelForge" en el menú (en iPhone, "Agregar a inicio" en Safari). Funciona sin conexión.
+3. **APK de Android**: `npm run android:debug` y `adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk`, o descárgalo de GitHub Actions. Pasos completos y firma: [docs/ANDROID.md](docs/ANDROID.md).
+4. **Skill de Claude Code**: copia `skill/pixelforge` a `~/.claude/skills/` ([docs/INSTALAR-SKILL.md](docs/INSTALAR-SKILL.md)) y pídele a Claude cosas como "mejora la animación de caminar de mi-sprite.pixproj".
+
+## Flujo entre el editor y la skill
+
+```text
+ Editor (PC, web o Android)                 Claude Code + skill pixelforge
+ --------------------------                 ------------------------------
+ Dibujas y animas
+ Guardar -> carpeta pixproj o .pixproj.zip -> "revisa y mejora la animación"
+                                             - renderiza los frames y los mira
+                                             - corrige, agrega intermedios, paleta
+                                             - deja un respaldo en .pixforge-backup/
+ Abrir el mismo proyecto  <----------------- proyecto modificado (mismo formato)
+ Revisas, retocas, exportas PNG/GIF/video
+```
+
+En la PC, Guardar en Chrome o Edge escribe directo en una carpeta: la skill trabaja sobre esa misma carpeta y en el editor basta con volver a abrirla. En Android, el proyecto queda en Documentos/PixelForge; para pasarlo a la PC usa Exportar > Proyecto completo (.zip) y Compartir (Drive, correo) o el cable USB. La skill acepta tanto la carpeta como el `.zip`.
 
 ## Uso del editor
-
-`npm run dev` y abre la dirección que muestra la terminal.
 
 | Herramienta | Atajo |
 |---|---|
@@ -47,7 +75,8 @@ Estado: **Fase 1** (editor base: un frame y una capa).
 - Imagen (botón junto a Guardar): cambiar el tamaño del lienzo con ancla de 9 posiciones, escalar la imagen (x2, x3, x4, 1/2, 1/3, 1/4) y agregar un contorno de 1 px con el color primario, por fuera o por dentro y en 4 u 8 direcciones. Afecta a todas las capas y frames (el contorno, solo a la capa activa) y se puede deshacer.
 - Paleta: el proyecto guarda su paleta (los proyectos nuevos empiezan con PICO-8). Carga PICO-8, Sweetie 16, Endesga 32, ARNE 16 o tus paletas guardadas en el navegador; agrega el color primario, quita, reordena arrastrando, extrae los colores de la imagen, importa y exporta `.gpl` y `.hex`. Reemplazar cambia el color elegido por el primario en la paleta y, si quieres, en todo el dibujo (o solo en la capa activa), en un solo paso de deshacer.
 - Rampa: tonos más oscuros y más claros del color primario (1 a 4 por lado, con variación de matiz opcional). Clic en un tono para usarlo; "Agregar a la paleta" los suma.
-- Guardar y abrir: en Chrome y Edge se elige una carpeta pixproj del disco. En otros navegadores se descarga y se importa un `.zip`.
+- Guardar y abrir: en Chrome y Edge se elige una carpeta pixproj del disco. En otros navegadores se descarga y se importa un `.zip`. En Android se guarda en Documentos/PixelForge.
+- Ayuda: el botón **?** (o la tecla `?`, o F1) muestra todos los atajos y gestos y vuelve a abrir el tutorial.
 - Autoguardado: unos segundos después de cada cambio se guarda una copia del proyecto en el navegador (IndexedDB). Si la página se cierra con cambios sin guardar, al volver ofrece recuperarlos. "Recientes" lista los últimos 10 proyectos abiertos o editados. Es una copia aparte: nunca reemplaza tus archivos.
 - Instalar como app: en Chrome, Edge o Android, "Instalar PixelForge" desde el menú del navegador (en iPhone, "Agregar a inicio" en Safari). Funciona sin conexión una vez abierta. Cuando hay una versión nueva aparece "Actualizar".
 - Celular y tableta: debajo de 900 px de ancho las herramientas pasan a una barra abajo, el panel lateral se abre con su botón (arriba a la izquierda) y la línea de tiempo se puede ocultar. Un dedo dibuja; dos dedos hacen zoom y mueven; un toque rápido con dos dedos deshace y con tres rehace. Con lápiz óptico, la opción "Presión del lápiz óptico" cambia el tamaño del pincel según la presión.
@@ -60,6 +89,14 @@ La misma app empaquetada con Capacitor. Guarda proyectos en Documentos/PixelForg
 
 La skill `pixelforge` deja que Claude Code revise y mejore animaciones de proyectos pixproj: renderiza los frames para mirarlos, dibuja píxel a píxel, maneja frames, genera intermedios y ajusta la paleta, siempre con respaldo previo. Instalación paso a paso (Windows, macOS y Linux): [docs/INSTALAR-SKILL.md](docs/INSTALAR-SKILL.md). Comandos: [skill/pixelforge/SKILL.md](skill/pixelforge/SKILL.md).
 
+## Pruebas
+
+- 300+ pruebas con Vitest: modelo, formato, dibujo, historial, todas las herramientas del editor manejadas sin navegador, la CLI de la skill y casos límite (lienzos de 1x1 y 512x512, 100 frames, archivos dañados).
+- Fuzzing con fast-check: los lectores de PNG, GIF, `.zip`, `project.json`, `.gpl` y `.hex` reciben miles de archivos al azar o modificados y deben dar un resultado válido o un error claro; guardar y abrir, y deshacer todo, deben dejar el proyecto idéntico.
+- 22 pruebas en navegador (Playwright) en escritorio y en un celular simulado con pantalla táctil, incluido el modo sin conexión, la memoria y recuperar trabajo.
+- 17 pruebas en el emulador de Android con toques reales (`npm run android:e2e`).
+- GitHub Actions corre lint, pruebas, fuzzing y Playwright en cada push (`.github/workflows/tests.yml`) y compila el APK (`android.yml`).
+
 ## Requisitos
 
 Node.js 22 o superior. Para preparar una computadora nueva, sigue [docs/SETUP.md](docs/SETUP.md). El proyecto debe estar en un disco NTFS y fuera de carpetas sincronizadas (OneDrive, Drive).
@@ -69,12 +106,15 @@ Node.js 22 o superior. Para preparar una computadora nueva, sigue [docs/SETUP.md
 ```powershell
 npm install      # instala dependencias
 npm run dev      # app web en modo desarrollo
-npm test         # pruebas (Vitest)
+npm test         # pruebas unitarias, de casos límite y fuzzing (Vitest)
+npm run test:coverage  # lo mismo con informe de cobertura (coverage/index.html)
+npm run test:e2e # pruebas en navegador, escritorio y celular (Playwright; usa Edge en Windows)
 npm run lint     # ESLint + Prettier
 npm run build    # comprueba tipos y compila la app
-npm run bench    # benchmark de /core (proyecto de 128x128, 8 capas, 24 frames)
+npm run bench    # benchmarks de /core (128x128 con 8 capas, y el máximo: 512x512 con 100 frames)
 npm run icons -w app   # vuelve a dibujar los íconos de la app (solo si cambia el dibujo)
 npm run android:debug  # APK de depuración (requiere Android Studio; ver docs/ANDROID.md)
+npm run android:e2e    # prueba la app en un emulador o teléfono con adb (ver docs/ANDROID.md)
 npm run build:skill    # vuelve a empaquetar la CLI de la skill (skill/pixelforge/scripts/pixelforge.mjs)
 ```
 
@@ -85,6 +125,8 @@ El benchmark en el navegador está en `/bench.html` con `npm run dev`: mide pint
 - `app/`: editor web (Vite + TypeScript, Canvas 2D).
 - `core/`: librería compartida: modelo de datos, formato pixproj, utilidades de píxeles.
 - `skill/`: skill de Claude Code. `skill/pixelforge` es la carpeta que se instala; `skill/examples/caminante`, un proyecto de ejemplo.
+- `e2e/`: pruebas en navegador (Playwright).
+- `bench/`: benchmarks.
 - `docs/`: documentación. El formato de proyecto está en [docs/FORMATO.md](docs/FORMATO.md).
 
 Las reglas de trabajo están en [CLAUDE.md](CLAUDE.md).

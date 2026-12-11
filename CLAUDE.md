@@ -51,7 +51,8 @@ Estructura:
 - Escribe tests con Vitest para toda lógica nueva en `/core` (algoritmos de línea, relleno, selección, historial, formato, exportación).
 - Un bug corregido necesita un test que lo reproduzca.
 - Los tests de formato deben incluir ida y vuelta (guardar y cargar produce datos idénticos).
-- Las pruebas de interfaz (Playwright) se agregan en la Fase 8; antes de eso, prueba a mano e indícame qué verificar.
+- Pruebas de interfaz: `npm run test:e2e` (Playwright, `e2e/`, escritorio y celular táctil; en Windows usa Edge). Un cambio de interfaz necesita su prueba ahí. En Android, `npm run android:e2e` con un emulador.
+- Fuzzing y propiedades con fast-check en `core/test/fuzz.test.ts` (`FUZZ_RUNS=1000` para más casos). Todo lector de archivos nuevo entra ahí.
 
 ## 7. Formato pixproj (regla crítica)
 
@@ -157,9 +158,9 @@ Una tarea está terminada solo si:
 - 2026-12-10 (Fase 7): en Android, `ProjectStorage` modo `device`: Guardar escribe `.pixproj.zip` en Documentos/PixelForge (pregunta antes de reemplazar otro archivo); Abrir usa el selector del sistema (`<input type=file>`). Todo lo exportado pasa por `saveFiles` (`platform/files.ts`): descarga en el navegador, menú Compartir en Android. Nuevo formato de exportación "Proyecto completo (.pixproj.zip)" en ambos. El service worker no se registra en Android.
 - 2026-12-10 (Fase 7): modo inmersivo con un plugin propio (`ImmersivePlugin.java`) porque `SystemBars.hide` no vuelve a esconder las barras tras un diálogo; el botón "Pantalla completa" usa la Fullscreen API en el navegador. Íconos adaptativos y splash los dibuja `make-icons.mjs` con el mismo arte. `scripts/android.mjs` busca Java 21 (el de Android Studio si `JAVA_HOME` no es 17-21) y el SDK solos. La firma de release se lee de variables `PIXELFORGE_*` o de `app/android/keystore.properties` (ignorado); nunca hay contraseñas en el repo.
 
-## 14. Mapa del código (actualizado en Fase 7)
+## 14. Mapa del código (actualizado en Fase 8)
 
-Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`, `npm run cap:sync`, `npm run android:debug`, `npm run android:release`.
+Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test` (Vitest), `npm run lint` (ESLint + Prettier), `npm run format`, `npm run cap:sync`, `npm run android:debug`, `npm run android:release`, `npm run android:e2e`, `npm run test:e2e`, `npm run test:coverage`, `npm run bench`.
 
 - `core/src/model.ts`: tipos `Project`, `Layer`, `Frame`, `Cel` (RGBA en `Uint8ClampedArray`), `Tag`.
 - `core/src/schema.ts`: esquema zod de `project.json`, `ProjectValidationError` con mensajes `campo: motivo`.
@@ -178,22 +179,24 @@ Comandos desde la raíz: `npm run dev` (app en Vite), `npm run build`, `npm test
 - `core/src/font.ts`: fuente pixel y `renderText`. `core/src/draw/brush.ts`: pincel cuadrado y personalizados.
 - `core/src/transform.ts`: `scaleNearest`, `scale2x`, `transformFloating` (rotar y escalar). `core/src/ops/canvas.ts`: `resizeCanvas`, `scaleImage`.
 - `core/src/export.ts`: `renderFrame`, `exportFramePng`, `layoutSheet`, `buildSpritesheet` (imagen + JSON de Aseprite), `sequenceFileNames`, `exportPngSequence`. `core/src/gif.ts`: `encodeGif` (gifenc) y `decodeGif` (propio). `core/src/import.ts`: `gridCells`, `cropCel`, `sliceSpritesheet`, `projectFromFrames`, `importAsLayer`.
-- `core/test/`: round-trip (incluye varias capas y frames), validación, dibujo, historial, operaciones, composición y reproducción, PNG y zip.
+- `core/test/`: round-trip (incluye varias capas y frames), validación, dibujo, historial, operaciones, composición y reproducción, PNG y zip; `edge-cases.test.ts` (tamaños y archivos extremos) y `fuzz.test.ts` (fast-check).
+- `app/test/tools.test.ts`: todas las herramientas manejadas a través del `Editor`, sin DOM.
+- `e2e/`: Playwright (`helpers.ts` con toques, gestos y vigilancia de errores; `editor.spec.ts`). `playwright.config.ts` en la raíz. `.github/workflows/tests.yml` corre lint, pruebas y Playwright.
 - `app/src/editor.ts`: estado del editor (proyecto, frame y capa activos, `editableCel()`, `run`/`commit`, onion skin, colores, herramienta, opciones, viewport) con eventos `subscribe/emit`. Sin DOM.
 - `app/src/viewport.ts`: zoom y conversión pantalla→píxel (puro, con tests en `app/test/`).
 - `app/src/tools/`: una herramienta por archivo, interfaz `Tool` (`begin/move/end/cancel` con coordenadas de píxel y modificadores). `tool.ts` da los destinos de pintura (`recorderTarget`, `overlayTarget`); `selection.ts` tiene la selección rectangular, el lazo, la varita y el arrastre de lo seleccionado; `gradient.ts`, `shade.ts` y `text.ts`, el degradado, el sombreado y el texto.
 - `app/src/selectionActions.ts`: copiar, cortar, pegar, borrar, voltear y rotar.
 - `app/src/render/renderer.ts`: dibuja tablero, onion skin, capas visibles con su opacidad, vista previa de herramientas y rejilla (desde zoom 8x), una vez por frame de animación. `thumbnail.ts`: miniaturas de la línea de tiempo.
 - `app/src/playback/player.ts`: reproducción (respeta la duración de cada frame, bucle, ping-pong, tags).
-- `app/src/input/`: puntero (dibujo, pan con espacio/botón central/dos dedos, pellizco, rueda) y atajos de teclado.
+- `app/src/input/`: puntero (dibujo, pan con espacio/botón central/dos dedos, pellizco, rueda), atajos de teclado y `backButton.ts` (qué cierra el botón Atrás de Android). `app/src/ui/helpDialog.ts`: atajos y gestos (tabla de herramientas generada de `TOOLS`) y tutorial de la primera visita.
 - `app/src/ui/`: barra superior, herramientas, panel de color, opciones, diálogo de nuevo proyecto, `layersPanel.ts`, `timeline.ts` (hoja de exposición, tags, controles), `previewWindow.ts`, `palettePanel.ts` (paletas y rampas), `transformDialog.ts` (rotar y escalar), `imageDialog.ts` (lienzo, escalar, contorno), `textDialog.ts`, `videoDialog.ts`, `exportDialog.ts` (PNG, spritesheet, GIF y secuencia con vista previa), `importDialog.ts` (PNG, spritesheet con cuadrícula, GIF y .zip), `viewPanel.ts` (mosaico y referencia) y `dragReorder.ts` (reordenar arrastrando con puntero o dedo, en lista o cuadrícula).
 - `app/src/platform/files.ts` (elegir y descargar archivos), `paletteStore.ts` y `brushStore.ts` (paletas y pinceles guardados en el navegador).
 - `app/src/export/video.ts` (grabar WebM) y `webmDuration.ts` (escribir la duración en el WebM).
 - `app/src/platform/storage.ts`: capa de guardado/apertura: carpeta (Chrome, Edge), `.zip` (otros navegadores) o Documentos/PixelForge (Android). `native.ts`: todo lo de Capacitor (detectar Android, compartir, Documentos, inmersivo, splash); `files.ts`: `pickFile`, `saveFiles`/`download`.
 - `app/src/platform/autosave.ts` (autoguardado, recuperación y recientes en IndexedDB), `pwa.ts` (registro del service worker y aviso de actualización). `app/src/ui/recentDialog.ts`: diálogo Recientes y pregunta de recuperación.
 - `app/sw/sw.js` (service worker; el build le pone la lista de archivos), `app/vite.config.ts` (lo genera), `app/public/` (manifest e íconos), `app/scripts/make-icons.mjs` (íconos web y de Android).
-- `app/capacitor.config.json`, `app/android/` (proyecto Android; código propio en `app/src/main/java/com/pixelforge/app/`: `MainActivity`, `ImmersivePlugin`), `app/scripts/android.mjs` (sync y compilación), `.github/workflows/android.yml` (APK en GitHub Actions). Pasos en `docs/ANDROID.md`.
-- `bench/`: proyecto de benchmark y medición de `/core` (`npm run bench`); `app/bench.html` + `app/src/bench.ts`: benchmark en el navegador (solo en desarrollo).
+- `app/capacitor.config.json`, `app/android/` (proyecto Android; código propio en `app/src/main/java/com/pixelforge/app/`: `MainActivity`, `ImmersivePlugin`, `BackButtonPlugin`), `app/scripts/android.mjs` (sync y compilación), `app/scripts/android-e2e.mjs` (prueba en emulador con toques reales vía DevTools y adb), `.github/workflows/android.yml` (APK en GitHub Actions). Pasos en `docs/ANDROID.md`.
+- `bench/`: proyecto de benchmark y medición de `/core` (`npm run bench`), incluido el máximo de 512x512 con 100 frames (`large.bench.ts`); `app/bench.html` + `app/src/bench.ts`: benchmark en el navegador (solo en desarrollo).
 - `skill/pixelforge/`: la skill que se instala. `SKILL.md` (instrucciones y comandos) y `scripts/pixelforge.mjs` (generado con `npm run build:skill` desde `scripts/src`: `cli.ts` comandos y argumentos, `io.ts` cargar/guardar/respaldar, `colors.ts`, `pixels.ts` operaciones de `pixels-set`, `render.ts` render y hoja, `tween.ts`). `skill/vite.config.ts` y `skill/tsconfig.json` para empaquetar y comprobar tipos.
 - `skill/examples/`: `make-example.mjs` dibuja `caminante` (16x16, 4 frames, PICO-8). `skill/test/`: pruebas de la CLI y de que el empaquetado está al día.
 - Instalación de la skill: `docs/INSTALAR-SKILL.md`.
