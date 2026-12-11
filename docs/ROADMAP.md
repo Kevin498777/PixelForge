@@ -49,6 +49,7 @@ Bugs encontrados por las pruebas nuevas y corregidos (cada uno con su prueba):
 9. Android: comprobar si un archivo existe dejaba errores en la consola.
 10. Sin conexión la app no abría si el servidor manda `Vary: Origin` (lo hacen `vite preview` y muchos hostings): el service worker no encontraba los archivos guardados.
 11. En la primera visita la página se recargaba sola al activarse el service worker, interrumpiendo el primer dibujo.
+12. Celular y APK: pellizcar (también sobre el lienzo, en el WebView de Android) agrandaba la página entera y los paneles quedaban fuera de la pantalla. La página ya no hace zoom (`user-scalable=no` y `touch-action: pan-x pan-y`); el lienzo conserva su propio zoom. Reportado por Anne.
 
 Rendimiento (`npm run bench`, laptop de desarrollo, Node 22):
 

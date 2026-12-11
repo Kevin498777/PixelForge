@@ -197,6 +197,39 @@ test('el panel y la línea de tiempo entran en la pantalla del celular', async (
   await hidePanel(page, info);
 });
 
+test('pellizcar fuera o dentro del lienzo no agranda la página ni saca los paneles de la pantalla', async ({
+  page,
+}, info) => {
+  test.skip(!isMobile(info), 'solo celular');
+  watch = await openApp(page);
+  const scale = () => page.evaluate(() => window.visualViewport?.scale ?? 1);
+  const spread = async (selector: string) => {
+    const box = (await page.locator(selector).first().boundingBox())!;
+    const c = { x: box.x + box.width / 2, y: box.y + Math.min(box.height / 2, 25) };
+    await multiTouch(
+      page,
+      [
+        { x: c.x - 20, y: c.y },
+        { x: c.x + 20, y: c.y },
+      ],
+      (i, t) => ({
+        x: c.x + (i === 0 ? -1 : 1) * (20 + 120 * t),
+        y: c.y,
+      }),
+    );
+  };
+  for (const selector of ['canvas', '#toolbar', '#timeline', '.topbar']) {
+    await spread(selector);
+    expect(await scale(), `pellizco sobre ${selector}`).toBe(1);
+  }
+  for (const selector of ['.topbar', '#toolbar', 'canvas', '#timeline']) {
+    await expect(page.locator(selector).first(), selector).toBeInViewport({ ratio: 0.9 });
+  }
+  await button(page, 'Acercar').click();
+  await button(page, 'Alejar').click();
+  expect(await scale()).toBe(1);
+});
+
 test('funciona sin conexión después de la primera visita', async ({ page, context }) => {
   // Found here: the cache ignored files when the server sent "Vary: Origin" (Phase 8 fix).
   watch = await openApp(page);

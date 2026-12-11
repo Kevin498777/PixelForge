@@ -834,9 +834,14 @@ select {
   }
 }
 
-/* No double-tap zoom on buttons, no long-press callout or text selection in the UI. */
+/*
+ * The page itself never zooms: a pinch outside the canvas (or one the WebView took
+ * for the page) scaled the whole UI and pushed the panels off screen. The canvas
+ * has its own zoom. pan-x pan-y keeps scrolling lists and also blocks double-tap zoom.
+ * No long-press callout or text selection in the UI either.
+ */
 body {
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

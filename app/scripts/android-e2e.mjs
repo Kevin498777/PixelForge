@@ -347,6 +347,31 @@ async function main() {
     await click('Ajustar');
   });
 
+  await check('pellizcar dentro y fuera del lienzo no agranda la página ni saca los paneles', async () => {
+    // Before the fix the WebView zoomed the whole page (scale 5) and the panels left the screen.
+    const centerOf = (selector) =>
+      js(`(() => {
+        const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 25) };
+      })()`);
+    for (const selector of ['canvas', '#toolbar', '#timeline', '#topbar']) {
+      const c = await centerOf(selector);
+      const fingers = [
+        { x: c.x - 20, y: c.y },
+        { x: c.x + 20, y: c.y },
+      ];
+      await touch(fingers, { drag: (p, t) => ({ x: p.x + (p.x < c.x ? -120 : 120) * t, y: p.y }), hold: 50 });
+      const scale = await js('visualViewport.scale');
+      assert(scale === 1, `pellizco sobre ${selector}: la página quedó a escala ${scale}`);
+    }
+    const fits = await js(`['#topbar', '#toolbar', 'canvas', '#timeline'].map((s) => {
+      const r = document.querySelector(s).getBoundingClientRect();
+      return r.width > 0 && r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1;
+    })`);
+    assert(fits.every(Boolean), `un panel quedó fuera de la pantalla: ${fits}`);
+    await click('Ajustar');
+  });
+
   await check('balde con un toque rellena todo el lienzo vacío', async () => {
     await renameProject('e2e-balde');
     await click('Balde');
