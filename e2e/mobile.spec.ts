@@ -31,15 +31,56 @@ test('celular en vertical: filas en orden y dentro de la pantalla', async ({ pag
     .evaluateAll((buttons) => [...new Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top)))].length);
   expect(tops).toBe(2);
   await expect(button(page, 'Lápiz')).toHaveClass(/active/);
-  // Every button of the layout keeps the 44 px touch size.
-  const small = await page
+  // Compact on purpose (Anne's request), but no button smaller than 26 px and none overlapping another.
+  const rects = await page
     .locator('.m-palette button, .m-frames button, .m-quick button, .m-layers button, #toolbar button, .m-float')
-    .evaluateAll(
-      (buttons) =>
-        buttons.map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0 && (r.width < 44 || r.height < 44))
-          .length,
+    .evaluateAll((buttons) =>
+      buttons.map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0 && r.right > 0 && r.left < innerWidth),
     );
-  expect(small).toBe(0);
+  expect(rects.filter((r) => r.width < 26 || r.height < 26)).toEqual([]);
+  const overlaps = rects.flatMap((a, i) =>
+    rects
+      .slice(i + 1)
+      .filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1),
+  );
+  expect(overlaps).toEqual([]);
+  // The rows above and below the canvas leave it more than half of the screen.
+  const stage = (await page.locator('.stage').boundingBox())!;
+  expect(stage.height).toBeGreaterThan(page.viewportSize()!.height * 0.5);
+});
+
+test('las pestañas ocultan la paleta y las filas de abajo, el lienzo gana el espacio y se recuerda', async ({
+  page,
+}, info) => {
+  test.skip(!isMobile(info), 'solo celular');
+  watch = await openApp(page);
+  const height = async () => (await page.locator('.stage').boundingBox())!.height;
+  const start = await height();
+  await button(page, 'Mostrar u ocultar la paleta').click();
+  await expect(page.locator('.m-palette')).toBeHidden();
+  await expect(page.locator('.m-frames')).toBeHidden();
+  const afterTop = await height();
+  expect(afterTop).toBeGreaterThan(start + 40);
+  await button(page, 'Mostrar u ocultar las capas').click();
+  await expect(page.locator('#toolbar')).toBeHidden();
+  await expect(page.locator('.m-layers')).toBeHidden();
+  await expect(page.locator('.m-quick')).toBeHidden();
+  expect(await height()).toBeGreaterThan(afterTop + 80);
+  // Both tabs stay on screen to bring the rows back.
+  await expect(button(page, 'Mostrar u ocultar la paleta')).toBeInViewport();
+  await expect(button(page, 'Mostrar u ocultar las capas')).toBeInViewport();
+  // Painting still works with everything hidden.
+  await tapCanvas(page, info);
+  // Remembered after reloading.
+  await page.reload();
+  await expect(page.locator('#canvas')).toBeVisible();
+  await expect(page.locator('#toolbar')).toBeHidden();
+  await expect(page.locator('.m-palette')).toBeHidden();
+  await button(page, 'Mostrar u ocultar la paleta').click();
+  await button(page, 'Mostrar u ocultar las capas').click();
+  await expect(page.locator('.m-palette')).toBeVisible();
+  await expect(page.locator('#toolbar')).toBeVisible();
+  expect(await height()).toBeCloseTo(start, 0);
 });
 
 test('paleta, fotogramas, capas y visibilidad desde las franjas', async ({ page }, info) => {

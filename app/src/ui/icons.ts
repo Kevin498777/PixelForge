@@ -84,6 +84,8 @@ export const ICONS: Record<string, string> = {
     '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M15 4h3a2 2 0 012 2v3M9 20H6a2 2 0 01-2-2v-3"/>',
   ),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  chevronUp: svg('<path d="M6 15l6-6 6 6"/>'),
+  chevronDown: svg('<path d="M6 9l6 6 6-6"/>'),
   wrench: svg('<path d="M15 3a5 5 0 00-4.6 7L4 16.4a2 2 0 003 3l6.4-6.4A5 5 0 0021 8.6l-3.4 1.2-2.4-2.4L16.4 4z"/>'),
   menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   more: svg('<path d="M6 12h.01M12 12h.01M18 12h.01"/>'),

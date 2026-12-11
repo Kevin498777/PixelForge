@@ -111,7 +111,58 @@ export function mountMobileLayout(app: HTMLElement, deps: MobileLayoutDeps): voi
 
   mountToolExtras(app, deps, toggleTimeline, openSection);
   const stage = app.querySelector<HTMLElement>('.stage');
-  if (stage) mountCanvasButtons(stage, deps.canvas, editor, deps.fit);
+  if (stage) {
+    mountCanvasButtons(stage, deps.canvas, editor, deps.fit);
+    mountFoldTabs(app, stage);
+  }
+}
+
+const FOLD_KEY = 'pixelforge.mobileHidden';
+
+/**
+ * Two small tabs on the edges of the canvas: one hides the palette and frames
+ * rows, the other the rows below the canvas, so the drawing gets that room.
+ * The choice is remembered on this device.
+ */
+function mountFoldTabs(app: HTMLElement, stage: HTMLElement): void {
+  const saved = readFolds();
+  const tab = (part: 'top' | 'bottom'): HTMLButtonElement => {
+    const what = part === 'top' ? 'la paleta y los fotogramas' : 'las capas y las herramientas';
+    const button = iconButton(`Mostrar u ocultar ${what}`, null, '', () => {
+      saved[part] = !saved[part];
+      apply();
+      try {
+        localStorage.setItem(FOLD_KEY, JSON.stringify(saved));
+      } catch {
+        // Storage full or blocked: the choice just is not remembered.
+      }
+    });
+    button.classList.add('m-only', 'm-fold', `m-fold-${part}`);
+    return button;
+  };
+  const top = tab('top');
+  const bottom = tab('bottom');
+  const apply = (): void => {
+    app.classList.toggle('hide-top', saved.top);
+    app.classList.toggle('hide-bottom', saved.bottom);
+    // The arrow points where the rows go (or come back from).
+    top.innerHTML = ICONS[saved.top ? 'chevronDown' : 'chevronUp'] ?? '';
+    bottom.innerHTML = ICONS[saved.bottom ? 'chevronUp' : 'chevronDown'] ?? '';
+    top.setAttribute('aria-expanded', String(!saved.top));
+    bottom.setAttribute('aria-expanded', String(!saved.bottom));
+  };
+  apply();
+  stage.append(top, bottom);
+}
+
+function readFolds(): { top: boolean; bottom: boolean } {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(FOLD_KEY) ?? '{}');
+    const record = (value ?? {}) as Record<string, unknown>;
+    return { top: record['top'] === true, bottom: record['bottom'] === true };
+  } catch {
+    return { top: false, bottom: false };
+  }
 }
 
 /** Actions added after the tools on phones, so they sit in the same two scrolling rows. */

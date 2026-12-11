@@ -419,6 +419,32 @@ async function main() {
     await click('Ajustar');
   });
 
+  await check('las pestañas ocultan la paleta y las filas de abajo y el lienzo gana el espacio', async () => {
+    const stageHeight = () => js(`document.querySelector('.stage').getBoundingClientRect().height`);
+    const tapButton = async (label) => {
+      const p = await js(`(() => {
+        const b = [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(label)}));
+        const r = b.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      })()`);
+      await touch([p]);
+      await sleep(300);
+    };
+    const start = await stageHeight();
+    await tapButton('Mostrar u ocultar la paleta');
+    await tapButton('Mostrar u ocultar las capas');
+    const folded = await stageHeight();
+    const hidden = await js(
+      `['.m-palette', '.m-frames', '.m-layers', '#toolbar'].every((s) => !document.querySelector(s).offsetParent)`,
+    );
+    assert(hidden, 'las filas no se ocultaron');
+    assert(folded > start + 150, `el lienzo no ganó espacio: ${start} -> ${folded}`);
+    await tapButton('Mostrar u ocultar la paleta');
+    await tapButton('Mostrar u ocultar las capas');
+    const back = await stageHeight();
+    assert(Math.abs(back - start) < 2, `al mostrar de nuevo el lienzo no volvió a su tamaño: ${back} vs ${start}`);
+  });
+
   await check('balde con un toque rellena todo el lienzo vacío', async () => {
     await renameProject('e2e-balde');
     await click('Balde');
@@ -488,11 +514,19 @@ async function main() {
     shell('settings put system user_rotation 1');
     await waitFor('horizontal', () => js('innerWidth > innerHeight'), 8_000);
     // Landscape keeps the old layout: top bar and timeline, no phone rows.
-    const landscape = await js(`[
+    // The layout follows the rotation a moment after the size changes.
+    const landscape = await waitFor(
+      'diseño horizontal',
+      async () => {
+        const v = await js(`[
       !!document.querySelector('.app > #topbar')?.offsetParent,
       !!document.querySelector('#timeline')?.offsetParent,
       !document.querySelector('.m-palette')?.offsetParent,
     ]`);
+        return v.every(Boolean) ? v : null;
+      },
+      5_000,
+    ).catch(() => [false]);
     assert(landscape.every(Boolean), `en horizontal no está el diseño anterior: ${landscape}`);
     await touch([await canvasPoint(0.5, 0.5)]);
     shell('settings put system user_rotation 0');

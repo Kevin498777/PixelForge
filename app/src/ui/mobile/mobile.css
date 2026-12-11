@@ -32,19 +32,22 @@
   .m-palette {
     grid-area: palette;
     display: grid;
-    grid-template-rows: repeat(2, 44px);
+    grid-template-rows: repeat(2, 26px);
     grid-auto-flow: column;
-    grid-auto-columns: minmax(44px, 1fr);
-    gap: 3px;
-    padding: 6px 8px 4px;
+    grid-auto-columns: minmax(26px, 1fr);
+    gap: 2px;
+    padding: 4px 6px 2px;
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  /* 44 px: the minimum touch size of the project, also for the swatches. */
+  /*
+   * Smaller than the 44 px rule on purpose: Anne asked for a compact layout that
+   * leaves the canvas more room (see Decisiones in CLAUDE.md).
+   */
   .m-swatch {
-    min-width: 44px;
-    height: 44px;
+    min-width: 26px;
+    height: 26px;
     border: 0;
     border-radius: 3px;
     padding: 0;
@@ -58,7 +61,7 @@
   .m-frames,
   .m-layers {
     display: block;
-    padding: 4px 8px;
+    padding: 3px 6px;
   }
 
   .m-frames {
@@ -67,19 +70,19 @@
 
   .m-layers {
     grid-area: layers;
-    padding-bottom: 6px;
+    padding-bottom: 4px;
   }
 
   .m-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
 
   .m-thumbs {
     flex: 1;
     display: flex;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
@@ -89,8 +92,10 @@
   .m-current-color,
   .m-square {
     flex: none;
-    width: 48px;
-    height: 48px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
     padding: 0;
     border: 2px solid #2b2d33;
     border-radius: 4px;
@@ -106,7 +111,7 @@
 
   .m-thumb.active,
   .m-current-color {
-    border: 3px solid var(--lime);
+    border: 2px solid var(--lime);
   }
 
   .m-thumb.hidden-layer canvas {
@@ -126,15 +131,24 @@
   }
 
   .icon-button.m-round {
-    width: 48px;
-    height: 48px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .m-row .icon-button svg,
+  .m-quick-buttons .icon-button svg,
+  .toolbar .icon-button svg {
+    width: 20px;
+    height: 20px;
   }
 
   .m-strip-label {
-    margin-top: 4px;
+    margin-top: 1px;
     text-align: center;
     color: var(--muted);
-    font-size: 0.8rem;
+    font-size: 0.7rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -151,10 +165,10 @@
   .icon-button.m-float {
     display: inline-flex;
     position: absolute;
-    bottom: 16px;
+    bottom: 12px;
     z-index: 2;
-    width: 56px;
-    height: 56px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: var(--m-key);
     color: var(--m-key-text);
@@ -164,15 +178,15 @@
   }
 
   .m-float-left {
-    left: 16px;
+    left: 12px;
   }
 
   .m-float-right {
-    right: 16px;
+    right: 12px;
   }
 
   .status {
-    bottom: 80px;
+    bottom: 66px;
     left: 50%;
     transform: translateX(-50%);
     color: #e6e8ee;
@@ -185,13 +199,13 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 8px 0;
+    gap: 6px;
+    padding: 4px 6px 0;
   }
 
   .m-quick .m-layer-label {
     margin: 0;
-    padding: 2px 14px;
+    padding: 1px 10px;
     border-radius: 8px 8px 0 0;
     background: #2b2d33;
     color: var(--text);
@@ -199,12 +213,14 @@
 
   .m-quick-buttons {
     display: flex;
-    gap: 6px;
+    gap: 5px;
   }
 
   .m-quick-buttons .icon-button {
-    width: 44px;
-    height: 44px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
   }
 
   .m-quick-buttons .icon-button.m-menu {
@@ -215,11 +231,11 @@
   .toolbar {
     grid-area: tools;
     display: grid;
-    grid-template-rows: repeat(2, 48px);
+    grid-template-rows: repeat(2, 36px);
     grid-auto-flow: column;
-    grid-auto-columns: 48px;
-    gap: 6px;
-    padding: 0 8px 8px;
+    grid-auto-columns: 36px;
+    gap: 4px;
+    padding: 0 6px 6px;
     border: 0;
     background: var(--m-bar);
     overflow-x: auto;
@@ -227,8 +243,10 @@
   }
 
   .toolbar .icon-button {
-    width: 48px;
-    height: 48px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
     border: 0;
     border-radius: 4px;
     background: var(--m-key);
@@ -283,5 +301,55 @@
     overflow-y: auto;
     border-bottom: 2px solid var(--lime);
     box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  }
+
+  /* --- small tabs that hide the top rows or the bottom rows ----------------------- */
+  .icon-button.m-fold {
+    display: inline-flex;
+    position: absolute;
+    left: 50%;
+    z-index: 3;
+    width: 52px;
+    min-width: 52px;
+    height: 18px;
+    min-height: 18px;
+    transform: translateX(-50%);
+    background: var(--m-bar);
+    color: var(--muted);
+  }
+
+  /* A bigger invisible touch area than the drawn tab, so it is easy to hit. */
+  .icon-button.m-fold::before {
+    content: '';
+    position: absolute;
+    inset: -12px -8px;
+  }
+
+  .icon-button.m-fold svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .m-fold-top {
+    top: 0;
+    border-radius: 0 0 8px 8px;
+  }
+
+  .m-fold-bottom {
+    bottom: 0;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .app.hide-top .m-palette,
+  .app.hide-top .m-frames,
+  .app.hide-bottom .m-quick,
+  .app.hide-bottom .m-layers,
+  .app.hide-bottom .toolbar {
+    display: none;
+  }
+
+  /* With the bottom rows hidden the floating buttons stay above the tab. */
+  .app.hide-bottom .icon-button.m-float {
+    bottom: 26px;
   }
 }
