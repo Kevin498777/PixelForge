@@ -47,3 +47,29 @@ export function fitViewport(imageWidth: number, imageHeight: number, areaWidth: 
     y: Math.round((areaHeight - imageHeight * zoom) / 2),
   };
 }
+
+/** At least this many screen pixels of the image stay on screen after a pan or zoom. */
+export const VISIBLE_MARGIN = 48;
+
+/**
+ * Moves the image back so a part of it always stays in the area: a gesture can
+ * never leave the drawing off screen with no way to find it again.
+ */
+export function keepImageVisible(
+  view: Viewport,
+  imageWidth: number,
+  imageHeight: number,
+  areaWidth: number,
+  areaHeight: number,
+): Viewport {
+  const clampAxis = (pos: number, size: number, area: number): number => {
+    // A small image can only show what it has.
+    const margin = Math.min(VISIBLE_MARGIN, size, area);
+    return Math.min(area - margin, Math.max(margin - size, pos));
+  };
+  return {
+    zoom: view.zoom,
+    x: clampAxis(view.x, imageWidth * view.zoom, areaWidth),
+    y: clampAxis(view.y, imageHeight * view.zoom, areaHeight),
+  };
+}

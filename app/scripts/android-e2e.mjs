@@ -281,7 +281,11 @@ async function main() {
     .split('\n')
     .slice(1)
     .filter((l) => /\tdevice$/.test(l));
-  assert(devices.length === 1, `se necesita exactamente un dispositivo conectado (hay ${devices.length})`);
+  // With several devices, ANDROID_SERIAL (read by adb itself) picks one.
+  assert(
+    devices.length === 1 || !!process.env.ANDROID_SERIAL,
+    `se necesita exactamente un dispositivo conectado, o elegir uno con ANDROID_SERIAL (hay ${devices.length})`,
+  );
   assert(existsSync(apk), `falta el APK: ${apk}. Compílalo con npm run android:debug`);
   await waitFor('arranque de Android', () => shell('getprop sys.boot_completed') === '1', 180_000);
   shell('settings put system accelerometer_rotation 0');
@@ -369,6 +373,40 @@ async function main() {
       return r.width > 0 && r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1;
     })`);
     assert(fits.every(Boolean), `un panel quedó fuera de la pantalla: ${fits}`);
+    await click('Ajustar');
+  });
+
+  await check('pellizcar y arrastrar con dos dedos lejos no deja el lienzo fuera de la pantalla', async () => {
+    const coverage = () =>
+      js(`(() => {
+        const c = document.querySelector('#canvas');
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        let image = 0;
+        for (let i = 0; i < d.length; i += 28) {
+          if ((d[i] === 0x5a && d[i + 1] === 0x5d) || (d[i] === 0x44 && d[i + 1] === 0x46)) image++;
+        }
+        return image / (d.length / 28);
+      })()`);
+    const c = await canvasPoint(0.5, 0.5);
+    const two = (dx, spread) =>
+      touch(
+        [
+          { x: c.x - 40, y: c.y },
+          { x: c.x + 40, y: c.y },
+        ],
+        { drag: (p, t) => ({ x: p.x + dx * t + (p.x < c.x ? -spread : spread) * t, y: p.y + dx * t * 0.5 }), hold: 30 },
+      );
+    for (const [dx, spread] of [
+      [0, -35],
+      [-3000, 0],
+      [3000, 0],
+      [0, 200],
+      [-3000, 0],
+    ]) {
+      await two(dx, spread);
+      const seen = await coverage();
+      assert(seen > 0.002, `tras mover ${dx} px y pellizcar ${spread} px el lienzo no se ve (${seen})`);
+    }
     await click('Ajustar');
   });
 

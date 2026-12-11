@@ -10,6 +10,7 @@ import {
   canvasPoint,
   dragCanvas,
   hidePanel,
+  imageCoverage,
   isMobile,
   multiTouch,
   openApp,
@@ -228,6 +229,41 @@ test('pellizcar fuera o dentro del lienzo no agranda la página ni saca los pane
   await button(page, 'Acercar').click();
   await button(page, 'Alejar').click();
   expect(await scale()).toBe(1);
+});
+
+test('pellizcar y arrastrar con dos dedos nunca deja el lienzo fuera de la pantalla', async ({ page }, info) => {
+  test.skip(!isMobile(info), 'gestos táctiles en celular');
+  watch = await openApp(page);
+  const visible = async () => expect(await imageCoverage(page)).toBeGreaterThan(0.002);
+  await visible();
+  const c = await canvasPoint(page);
+  const two = (dx: number, spread: number) =>
+    multiTouch(
+      page,
+      [
+        { x: c.x - 40, y: c.y },
+        { x: c.x + 40, y: c.y },
+      ],
+      (i, t) => ({
+        x: c.x + dx * t + (i === 0 ? -1 : 1) * (40 + spread * t),
+        y: c.y + dx * t * 0.5,
+      }),
+    );
+  // Zoom out a lot, then drag far away in both directions: before, the image left the screen.
+  await two(0, -35);
+  await visible();
+  await two(-3000, 0);
+  await visible();
+  await two(3000, 0);
+  await visible();
+  // Zoom in a lot and drag away again.
+  await two(0, 200);
+  await two(-3000, 0);
+  await visible();
+  // "Ajustar a la pantalla" brings it back to the middle, ready to paint.
+  await button(page, 'Ajustar a la pantalla').click();
+  await tapCanvas(page, info);
+  expect(await canUndo(page)).toBe(true);
 });
 
 test('funciona sin conexión después de la primera visita', async ({ page, context }) => {
