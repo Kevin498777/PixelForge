@@ -84,5 +84,17 @@ export const ICONS: Record<string, string> = {
     '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M15 4h3a2 2 0 012 2v3M9 20H6a2 2 0 01-2-2v-3"/>',
   ),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  wrench: svg('<path d="M15 3a5 5 0 00-4.6 7L4 16.4a2 2 0 003 3l6.4-6.4A5 5 0 0021 8.6l-3.4 1.2-2.4-2.4L16.4 4z"/>'),
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  more: svg('<path d="M6 12h.01M12 12h.01M18 12h.01"/>'),
+  layers: svg('<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>'),
+  palette: svg(
+    '<path d="M12 3a9 9 0 100 18c1 0 2-1 1-2s0-3 2-3h2a4 4 0 004-4c0-5-4-9-9-9z"/><path d="M8 10h.01M12 7h.01M16 10h.01"/>',
+  ),
+  windows: svg('<rect x="3" y="7" width="13" height="12" rx="1"/><path d="M8 7V4h13v12h-5"/>'),
+  sliders: svg(
+    '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  ),
+  magnifier: svg('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'),
   grip: svg('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>'),
 };

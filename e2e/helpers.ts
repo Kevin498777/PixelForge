@@ -36,22 +36,46 @@ export async function skipTutorial(page: Page): Promise<void> {
 export const isMobile = (info: TestInfo): boolean => info.project.name === 'celular';
 
 /** A button by the start of its accessible name (labels include the shortcut, e.g. "Lápiz (B)"). */
-export const button = (page: Page, name: string) =>
-  page.getByRole('button', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).first();
+export const button = (page: Page, name: string, exact = false) =>
+  page.getByRole('button', { name: nameRegex(name, exact) }).first();
+
+/** "Nuevo" needs exact = true, or "Nuevo frame" would match too. */
+function nameRegex(name: string, exact = false): RegExp {
+  return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${exact ? '( \\(|$)' : ''}`);
+}
+
+/**
+ * Clicks a button by name. On the phone layout some buttons live in the "Menú"
+ * sheet (the top bar) or in the timeline sheet: those are opened first.
+ */
+export async function press(page: Page, name: string, exact = false): Promise<void> {
+  if (!(await button(page, name, exact).isVisible())) {
+    const hidden = (selector: string) =>
+      page
+        .locator(selector)
+        .getByRole('button', { name: nameRegex(name, exact), includeHidden: true })
+        .count();
+    if ((await hidden('#topbar')) > 0) await button(page, 'Menú').click();
+    else if ((await hidden('#timeline')) > 0) await button(page, 'Línea de tiempo: duplicar').click();
+  }
+  await button(page, name, exact).click();
+}
+
+const panelOpen = (page: Page) => page.locator('.app').evaluate((app) => app.classList.contains('panel-open'));
 
 /** Opens the side panel drawer on phones (on desktop it is always visible). */
 export async function showPanel(page: Page, info: TestInfo): Promise<void> {
   if (!isMobile(info)) return;
-  const toggle = button(page, 'Panel: color');
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  if (!(await panelOpen(page))) await button(page, 'Más: color').click();
+  await expect.poll(() => panelOpen(page)).toBe(true);
 }
 export async function hidePanel(page: Page, info: TestInfo): Promise<void> {
   if (!isMobile(info)) return;
   // With the drawer open, its backdrop covers the page: tapping it closes the drawer.
-  if ((await button(page, 'Panel: color').getAttribute('aria-expanded')) === 'true') {
+  if (await panelOpen(page)) {
     // The drawer covers the right side; the uncovered strip on the left closes it.
     await page.locator('.drawer-backdrop').click({ position: { x: 20, y: 300 } });
-    await expect(button(page, 'Panel: color')).toHaveAttribute('aria-expanded', 'false');
+    await expect.poll(() => panelOpen(page)).toBe(false);
   }
 }
 

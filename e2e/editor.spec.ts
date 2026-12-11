@@ -13,6 +13,7 @@ import {
   isMobile,
   multiTouch,
   openApp,
+  press,
   showPanel,
   skipTutorial,
   tapCanvas,
@@ -21,12 +22,15 @@ import {
 
 let watch: Watch;
 
+/** The rows of the phone layout in portrait, top to bottom. */
+const MOBILE_ROWS = ['.m-palette', '.m-frames', 'canvas', '.m-quick', '.m-layers', '#toolbar'];
+
 test.afterEach(() => {
   expect(watch.problems, 'errores en la página').toEqual([]);
 });
 
 async function exportAs(page: Page, format: string): Promise<Buffer> {
-  await button(page, 'Exportar PNG').click();
+  await press(page, 'Exportar PNG');
   const dialog = page.getByRole('dialog', { name: 'Exportar' });
   await expect(dialog).toBeVisible();
   await dialog.locator('select').first().selectOption(format);
@@ -38,7 +42,7 @@ async function exportAs(page: Page, format: string): Promise<Buffer> {
 
 async function importFile(page: Page, name: string, bytes: Buffer | Uint8Array): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
-  await button(page, 'Importar PNG').click();
+  await press(page, 'Importar PNG');
   await (await chooser).setFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
 }
 
@@ -73,16 +77,16 @@ test('capas, frames, tag y reproducción', async ({ page }, info) => {
   watch = await openApp(page);
   await tapCanvas(page, info);
   await showPanel(page, info);
-  await button(page, 'Nueva capa').click();
+  await press(page, 'Nueva capa');
   await expect(page.locator('#layers-panel li, #layers-panel .layer').first()).toBeVisible();
   await hidePanel(page, info);
-  await button(page, 'Nuevo frame').click();
-  await button(page, 'Duplicar frame').click();
+  await press(page, 'Nuevo frame');
+  await press(page, 'Duplicar frame');
   await tapCanvas(page, info, 0.4, 0.4);
-  await button(page, 'Reproducir').click();
+  await press(page, 'Reproducir');
   await expect(button(page, 'Pausar')).toBeVisible();
   await page.waitForTimeout(500);
-  await button(page, 'Pausar').click();
+  await press(page, 'Pausar');
   await expect(button(page, 'Reproducir')).toBeVisible();
   const gif = await exportAs(page, 'gif');
   expect(gif.subarray(0, 6).toString('latin1')).toBe('GIF89a');
@@ -91,11 +95,11 @@ test('capas, frames, tag y reproducción', async ({ page }, info) => {
 test('exportar el proyecto .zip e importarlo de vuelta', async ({ page }, info) => {
   watch = await openApp(page);
   await tapCanvas(page, info);
-  await button(page, 'Nuevo frame').click();
+  await press(page, 'Nuevo frame');
   await tapCanvas(page, info, 0.3, 0.3);
   const zip = await exportAs(page, 'project');
   expect(zip.subarray(0, 2).toString('latin1')).toBe('PK');
-  await button(page, 'Borrar frame').click();
+  await press(page, 'Borrar frame');
   watch.answers.push(true); // "¿Descartar cambios?"
   await importFile(page, 'proyecto.pixproj.zip', zip);
   await expect(page.locator('.tl-frame-number')).toHaveCount(2);
@@ -186,7 +190,7 @@ test('el panel y la línea de tiempo entran en la pantalla del celular', async (
   test.skip(!isMobile(info), 'solo celular');
   watch = await openApp(page);
   const size = page.viewportSize();
-  for (const selector of ['.topbar', 'canvas', '#timeline']) {
+  for (const selector of MOBILE_ROWS) {
     const box = await page.locator(selector).first().boundingBox();
     expect(box, selector).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(-1);
@@ -218,15 +222,15 @@ test('pellizcar fuera o dentro del lienzo no agranda la página ni saca los pane
       }),
     );
   };
-  for (const selector of ['canvas', '#toolbar', '#timeline', '.topbar']) {
+  for (const selector of MOBILE_ROWS) {
     await spread(selector);
     expect(await scale(), `pellizco sobre ${selector}`).toBe(1);
   }
-  for (const selector of ['.topbar', '#toolbar', 'canvas', '#timeline']) {
+  for (const selector of MOBILE_ROWS) {
     await expect(page.locator(selector).first(), selector).toBeInViewport({ ratio: 0.9 });
   }
-  await button(page, 'Acercar').click();
-  await button(page, 'Alejar').click();
+  await press(page, 'Acercar');
+  await press(page, 'Alejar');
   expect(await scale()).toBe(1);
 });
 
@@ -258,7 +262,7 @@ test('30 proyectos nuevos seguidos no hacen crecer la memoria sin límite', asyn
   const start = await heap();
   for (let i = 0; i < 30; i++) {
     watch.answers.push(true);
-    await button(page, 'Nuevo').click();
+    await press(page, 'Nuevo', true);
     const dialog = page.getByRole('dialog', { name: 'Nuevo proyecto' });
     await dialog.getByRole('button', { name: 'Crear' }).click();
     await expect(dialog).toBeHidden();

@@ -1,0 +1,306 @@
+/*
+ * Phone layout in portrait (built by mobileLayout.ts). Desktop and landscape keep
+ * the layout in styles.css; there these elements are hidden.
+ */
+.m-only {
+  display: none;
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  :root {
+    --lime: #b6ef3a;
+    --m-bar: #15161a;
+    --m-key: #f3f3f1;
+    --m-key-text: #1d1f24;
+  }
+
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'palette'
+      'frames'
+      'stage'
+      'quick'
+      'layers'
+      'tools';
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--m-bar);
+  }
+
+  /* --- top: palette and frames ------------------------------------------------ */
+  .m-palette {
+    grid-area: palette;
+    display: grid;
+    grid-template-rows: repeat(2, 44px);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(44px, 1fr);
+    gap: 3px;
+    padding: 6px 8px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /* 44 px: the minimum touch size of the project, also for the swatches. */
+  .m-swatch {
+    min-width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 3px;
+    padding: 0;
+  }
+
+  .m-swatch[aria-pressed='true'] {
+    outline: 3px solid var(--lime);
+    outline-offset: -3px;
+  }
+
+  .m-frames,
+  .m-layers {
+    display: block;
+    padding: 4px 8px;
+  }
+
+  .m-frames {
+    grid-area: frames;
+  }
+
+  .m-layers {
+    grid-area: layers;
+    padding-bottom: 6px;
+  }
+
+  .m-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .m-thumbs {
+    flex: 1;
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .m-thumb,
+  .m-current-color,
+  .m-square {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 2px solid #2b2d33;
+    border-radius: 4px;
+    background: #2b2d33;
+  }
+
+  .m-thumb canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  .m-thumb.active,
+  .m-current-color {
+    border: 3px solid var(--lime);
+  }
+
+  .m-thumb.hidden-layer canvas {
+    opacity: 0.35;
+  }
+
+  .m-square {
+    background: var(--m-key);
+    color: var(--m-key-text);
+  }
+
+  .icon-button.m-round,
+  .m-quick-buttons .icon-button {
+    border-radius: 50%;
+    background: var(--m-key);
+    color: var(--m-key-text);
+  }
+
+  .icon-button.m-round {
+    width: 48px;
+    height: 48px;
+  }
+
+  .m-strip-label {
+    margin-top: 4px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- canvas -------------------------------------------------------------------- */
+  .stage {
+    --stage-bg: #55575d;
+    background: var(--stage-bg);
+  }
+
+  #canvas {
+    --stage-bg: #55575d;
+  }
+
+  .icon-button.m-float {
+    display: inline-flex;
+    position: absolute;
+    bottom: 16px;
+    z-index: 2;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--m-key);
+    color: var(--m-key-text);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 45%);
+    /* The buttons are dragged: no scrolling or zooming of the page from them. */
+    touch-action: none;
+  }
+
+  .m-float-left {
+    left: 16px;
+  }
+
+  .m-float-right {
+    right: 16px;
+  }
+
+  .status {
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #e6e8ee;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  /* --- small round buttons and the layer name ---------------------------------- */
+  .m-quick {
+    grid-area: quick;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px 0;
+  }
+
+  .m-quick .m-layer-label {
+    margin: 0;
+    padding: 2px 14px;
+    border-radius: 8px 8px 0 0;
+    background: #2b2d33;
+    color: var(--text);
+  }
+
+  .m-quick-buttons {
+    display: flex;
+    gap: 6px;
+  }
+
+  .m-quick-buttons .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .m-quick-buttons .icon-button[aria-controls='topbar'] {
+    background: var(--lime);
+  }
+
+  /* --- tools: two rows of white keys that scroll sideways ----------------------- */
+  .toolbar {
+    grid-area: tools;
+    display: grid;
+    grid-template-rows: repeat(2, 48px);
+    grid-auto-flow: column;
+    grid-auto-columns: 48px;
+    gap: 6px;
+    padding: 0 8px 8px;
+    border: 0;
+    background: var(--m-bar);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toolbar .icon-button {
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--m-key);
+    color: var(--m-key-text);
+  }
+
+  .toolbar .icon-button.m-only {
+    display: inline-flex;
+  }
+
+  .toolbar .icon-button.active {
+    background: var(--lime);
+    color: var(--m-key-text);
+  }
+
+  .toolbar .icon-button:disabled {
+    background: #8b8d92;
+    opacity: 1;
+  }
+
+  /* --- the top bar becomes the "Menú" sheet --------------------------------------- */
+  .topbar {
+    display: none;
+  }
+
+  .app.menu-open .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    z-index: 21;
+    max-height: 70vh;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow-y: auto;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 55%);
+  }
+
+  /* Inside the menu the panel has its own button ("Más") and the timeline its wrench. */
+  .topbar .mobile-only,
+  .topbar .separator {
+    display: none !important;
+  }
+
+  .app.menu-open .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    background: rgb(0 0 0 / 45%);
+  }
+
+  /* --- the timeline is a sheet over the bottom rows -------------------------------- */
+  .timeline,
+  .app.timeline-closed .timeline {
+    display: none;
+  }
+
+  .app.timeline-sheet-open .timeline {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
+    max-height: 50vh;
+    padding-bottom: env(safe-area-inset-bottom);
+    overflow-y: auto;
+    border-top: 2px solid var(--lime);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 45%);
+  }
+}

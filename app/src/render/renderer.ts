@@ -122,6 +122,8 @@ export class Renderer {
   /** While playing: the finished composite of each frame, so playback only draws images. */
   private playbackCache = new Map<number, CelSurface>();
   private frameRequested = false;
+  /** Color around the image; the phone layout sets a lighter one with --stage-bg. */
+  private background = BACKGROUND;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -185,6 +187,8 @@ export class Renderer {
     const dpr = window.devicePixelRatio || 1;
     const width = Math.max(1, Math.round(this.canvas.clientWidth * dpr));
     const height = Math.max(1, Math.round(this.canvas.clientHeight * dpr));
+    // Read here, not per frame: the layout (and so the variable) only changes with the size.
+    this.background = getComputedStyle(this.canvas).getPropertyValue('--stage-bg').trim() || BACKGROUND;
     if (this.canvas.width !== width || this.canvas.height !== height) {
       this.canvas.width = width;
       this.canvas.height = height;
@@ -271,7 +275,7 @@ export class Renderer {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = BACKGROUND;
+    ctx.fillStyle = this.background;
     ctx.fillRect(0, 0, this.canvas.width / dpr, this.canvas.height / dpr);
 
     // Tile mode repeats the image 3x3 around the real one (in the middle).

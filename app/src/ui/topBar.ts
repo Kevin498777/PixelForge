@@ -19,8 +19,13 @@ export interface TopBarActions {
   help: () => void;
 }
 
+/** Lets other parts of the UI (the phone layout) open or close the side panel drawer. */
+export interface TopBarControls {
+  setPanel: (open: boolean) => void;
+}
+
 /** File actions, undo/redo, zoom and grid toggle, plus the project title. */
-export function mountTopBar(container: HTMLElement, editor: Editor, actions: TopBarActions): void {
+export function mountTopBar(container: HTMLElement, editor: Editor, actions: TopBarActions): TopBarControls {
   const textButton = (label: string, shortcut: string | null, onClick: () => void): HTMLButtonElement => {
     const title = shortcut ? `${label} (${shortcut})` : label;
     const button = el('button', { type: 'button', class: 'text-button', title }, label);
@@ -123,4 +128,5 @@ export function mountTopBar(container: HTMLElement, editor: Editor, actions: Top
     if (kind === 'history' || kind === 'view' || kind === 'project') update();
   });
   update();
+  return { setPanel };
 }
