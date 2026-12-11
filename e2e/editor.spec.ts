@@ -24,10 +24,10 @@ import {
 let watch: Watch;
 
 /** The rows of the phone layout in portrait, top to bottom. */
-const MOBILE_ROWS = ['.m-palette', '.m-frames', 'canvas', '.m-quick', '.m-layers', '#toolbar'];
+const MOBILE_ROWS = ['.m-palette', '.m-frames', '#canvas', '.m-quick', '.m-layers', '#toolbar'];
 
 test.afterEach(() => {
-  expect(watch.problems, 'errores en la página').toEqual([]);
+  expect(watch?.problems ?? [], 'errores en la página').toEqual([]);
 });
 
 async function exportAs(page: Page, format: string): Promise<Buffer> {
@@ -55,7 +55,7 @@ test('abre sin errores y el tutorial aparece solo la primera vez', async ({ page
   await tutorial.getByRole('button', { name: 'Empezar' }).click();
   await expect(tutorial).toBeHidden();
   await page.reload();
-  await expect(page.locator('canvas').first()).toBeVisible();
+  await expect(page.locator('#canvas').first()).toBeVisible();
   await page.waitForTimeout(800);
   await expect(tutorial).toBeHidden();
 });
@@ -265,7 +265,7 @@ test('pellizcar y arrastrar con dos dedos nunca deja el lienzo fuera de la panta
   await two(-3000, 0);
   await visible();
   // "Ajustar a la pantalla" brings it back to the middle, ready to paint.
-  await button(page, 'Ajustar a la pantalla').click();
+  await press(page, 'Ajustar a la pantalla');
   await tapCanvas(page, info);
   expect(await canUndo(page)).toBe(true);
 });
@@ -281,7 +281,7 @@ test('funciona sin conexión después de la primera visita', async ({ page, cont
   await page.evaluate(async () => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('canvas').first()).toBeVisible();
+  await expect(page.locator('#canvas').first()).toBeVisible();
   await expect(button(page, 'Lápiz')).toBeVisible();
   await tapCanvas(page, test.info());
   expect(await canUndo(page)).toBe(true);

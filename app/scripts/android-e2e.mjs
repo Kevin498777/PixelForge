@@ -41,6 +41,9 @@ const ADB = findAdb();
 const adb = (...args) => execFileSync(ADB, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const shell = (command) => adb('shell', command);
 
+/** Rows of the phone layout in portrait, top to bottom (see app/src/ui/mobile). */
+const PHONE_ROWS = ['.m-palette', '.m-frames', '#canvas', '.m-quick', '.m-layers', '#toolbar'];
+
 // --- results -----------------------------------------------------------------------
 
 const results = [];
@@ -168,15 +171,21 @@ async function js(expression) {
 
 const click = (label) =>
   js(`(() => {
-    const b = [...document.querySelectorAll('button')].find((b) =>
-      (b.getAttribute('aria-label') ?? b.textContent ?? '').trim().startsWith(${JSON.stringify(label)}) && b.offsetParent);
-    if (!b) throw new Error('no hay botón visible ${label}');
+    const name = (b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim();
+    const shown = [...document.querySelectorAll('button')].filter((b) => b.offsetParent);
+    // An exact name first ("Nuevo" is not "Nuevo frame"), then a name with its shortcut, then any start.
+    const label = ${JSON.stringify(label)};
+    const b =
+      shown.find((b) => name(b) === label) ??
+      shown.find((b) => name(b).startsWith(label + ' (')) ??
+      shown.find((b) => name(b).startsWith(label));
+    if (!b) throw new Error('no hay botón visible ' + label);
     b.click();
   })()`);
 
 async function canvasPoint(fx, fy) {
   return js(`(() => {
-    const r = document.querySelector('canvas').getBoundingClientRect();
+    const r = document.querySelector('#canvas').getBoundingClientRect();
     return { x: r.left + r.width * ${fx}, y: r.top + r.height * ${fy} };
   })()`);
 }
@@ -218,7 +227,7 @@ async function launch({ fresh = false } = {}) {
   shell(`am start -W -n ${ACTIVITY}`);
   await connect();
   await waitFor('editor dibujado', () =>
-    js(`!!document.querySelector('canvas') && document.readyState === 'complete'`),
+    js(`!!document.querySelector('#canvas') && document.readyState === 'complete'`),
   );
   await sleep(800);
 }
@@ -358,7 +367,7 @@ async function main() {
         const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 25) };
       })()`);
-    for (const selector of ['canvas', '#toolbar', '#timeline', '#topbar']) {
+    for (const selector of PHONE_ROWS) {
       const c = await centerOf(selector);
       const fingers = [
         { x: c.x - 20, y: c.y },
@@ -368,7 +377,7 @@ async function main() {
       const scale = await js('visualViewport.scale');
       assert(scale === 1, `pellizco sobre ${selector}: la página quedó a escala ${scale}`);
     }
-    const fits = await js(`['#topbar', '#toolbar', 'canvas', '#timeline'].map((s) => {
+    const fits = await js(`${JSON.stringify(PHONE_ROWS)}.map((s) => {
       const r = document.querySelector(s).getBoundingClientRect();
       return r.width > 0 && r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1;
     })`);
@@ -478,15 +487,22 @@ async function main() {
   await check('girar a horizontal y volver no rompe nada', async () => {
     shell('settings put system user_rotation 1');
     await waitFor('horizontal', () => js('innerWidth > innerHeight'), 8_000);
+    // Landscape keeps the old layout: top bar and timeline, no phone rows.
+    const landscape = await js(`[
+      !!document.querySelector('.app > #topbar')?.offsetParent,
+      !!document.querySelector('#timeline')?.offsetParent,
+      !document.querySelector('.m-palette')?.offsetParent,
+    ]`);
+    assert(landscape.every(Boolean), `en horizontal no está el diseño anterior: ${landscape}`);
     await touch([await canvasPoint(0.5, 0.5)]);
     shell('settings put system user_rotation 0');
     await waitFor('vertical', () => js('innerWidth < innerHeight'), 8_000);
-    // The top bar scrolls sideways on phones; the bar, the canvas and the timeline must fit on screen.
-    const fits = await js(`['.topbar', 'canvas', '#timeline'].map((s) => {
+    // Back in portrait every row of the phone layout fits on screen.
+    const fits = await js(`${JSON.stringify(PHONE_ROWS)}.map((s) => {
       const r = document.querySelector(s)?.getBoundingClientRect();
       return !!r && r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
     })`);
-    assert(fits.every(Boolean), `no entra en pantalla (barra, lienzo, línea de tiempo): ${fits}`);
+    assert(fits.every(Boolean), `no entra en pantalla (filas del diseño de celular): ${fits}`);
   });
 
   await check('pantalla completa esconde las barras y las devuelve', async () => {

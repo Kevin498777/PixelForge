@@ -8,7 +8,7 @@ Estado: **versión 1 completa** (fases 0 a 8). Lo que sigue está en [docs/ROADM
 
 <p>
   <img src="docs/img/celular.png" alt="Editor en un celular" width="260">
-  <img src="docs/img/celular-panel.png" alt="Panel de color y paleta en el celular" width="260">
+  <img src="docs/img/celular-panel.png" alt="Panel del celular con Nuevo, Abrir, Guardar y la paleta" width="260">
 </p>
 
 ## Empezar en 5 minutos
@@ -93,7 +93,7 @@ La skill `pixelforge` deja que Claude Code revise y mejore animaciones de proyec
 
 - 300+ pruebas con Vitest: modelo, formato, dibujo, historial, todas las herramientas del editor manejadas sin navegador, la CLI de la skill y casos límite (lienzos de 1x1 y 512x512, 100 frames, archivos dañados).
 - Fuzzing con fast-check: los lectores de PNG, GIF, `.zip`, `project.json`, `.gpl` y `.hex` reciben miles de archivos al azar o modificados y deben dar un resultado válido o un error claro; guardar y abrir, y deshacer todo, deben dejar el proyecto idéntico.
-- 22 pruebas en navegador (Playwright) en escritorio y en un celular simulado con pantalla táctil, incluido el modo sin conexión, la memoria y recuperar trabajo.
+- 30 pruebas en navegador (Playwright) en escritorio y en un celular simulado con pantalla táctil, incluido el modo sin conexión, la memoria y recuperar trabajo.
 - 18 pruebas en el emulador de Android con toques reales (`npm run android:e2e`).
 - GitHub Actions corre lint, pruebas, fuzzing y Playwright en cada push (`.github/workflows/tests.yml`) y compila el APK (`android.yml`).
 

@@ -9,6 +9,9 @@ import { mountLayerStrip } from './layerStrip';
 import { mountPaletteStrip } from './paletteStrip';
 import './mobile.css';
 
+/** Same condition as the media query in mobile.css. */
+const PORTRAIT = window.matchMedia('(max-width: 900px) and (orientation: portrait)');
+
 export interface MobileLayoutDeps {
   editor: Editor;
   player: Player;
@@ -23,37 +26,47 @@ export interface MobileLayoutDeps {
  * Phone layout in portrait (see mobile.css): palette and frames on top, floating
  * move and zoom buttons on the canvas, layers and two rows of tools below. The
  * elements exist at every size; CSS shows them only on narrow portrait screens,
- * where the top bar becomes the "Menú" sheet and the timeline a sheet of its own.
+ * where the file actions move into the side panel and the timeline is a sheet.
  */
 export function mountMobileLayout(app: HTMLElement, deps: MobileLayoutDeps): void {
   const { editor, player } = deps;
   const openSection = (selector: string): void => {
-    setMenu(false);
     deps.setPanel(true);
     document.querySelector(selector)?.scrollIntoView({ block: 'start' });
   };
 
-  // Top bar as a menu sheet.
-  const setMenu = (open: boolean): void => {
-    app.classList.toggle('menu-open', open);
-    menuButton.setAttribute('aria-expanded', String(open));
+  // File actions (the top bar) move into the side panel, where the palette was:
+  // the palette takes the top of the screen instead (Anne's design).
+  const topbar = app.querySelector<HTMLElement>('#topbar');
+  const palettePanel = app.querySelector<HTMLElement>('#palette-panel');
+  const home = document.createComment('topbar');
+  topbar?.before(home);
+  const placeTopbar = (): void => {
+    if (!topbar || !palettePanel) return;
+    if (PORTRAIT.matches) palettePanel.before(topbar);
+    else home.after(topbar);
   };
-  const menuButton = iconButton('Menú: archivo, exportar, zoom y ayuda', null, ICONS['menu'] ?? '', () =>
-    setMenu(!app.classList.contains('menu-open')),
+  PORTRAIT.addEventListener('change', placeTopbar);
+  placeTopbar();
+  // An action from the panel closes it, so the canvas is free again.
+  topbar?.addEventListener('click', (event) => {
+    if (PORTRAIT.matches && (event.target as Element).closest('button')) deps.setPanel(false);
+  });
+  const menuButton = iconButton('Menú: nuevo, abrir, guardar, exportar y ayuda', null, ICONS['menu'] ?? '', () =>
+    openSection('#topbar'),
   );
-  menuButton.setAttribute('aria-controls', 'topbar');
-  menuButton.setAttribute('aria-expanded', 'false');
-  // Any action in the menu closes it, and so do the backdrop and Escape.
-  document.querySelector('#topbar')?.addEventListener('click', (event) => {
-    if ((event.target as Element).closest('button')) setMenu(false);
-  });
-  document.querySelector('.drawer-backdrop')?.addEventListener('click', () => setMenu(false));
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') setMenu(false);
-  });
+  menuButton.setAttribute('aria-controls', 'side-panel');
+  menuButton.classList.add('m-menu');
 
   // Timeline as a sheet over the bottom rows.
-  const toggleTimeline = (): boolean => app.classList.toggle('timeline-sheet-open');
+  // It opens right under the frames row (where its button is) and leaves the bottom
+  // rows, with the menu and the tools, uncovered.
+  const toggleTimeline = (): boolean => {
+    const open = app.classList.toggle('timeline-sheet-open');
+    const timeline = app.querySelector<HTMLElement>('#timeline');
+    if (open && timeline) timeline.style.top = `${frames.getBoundingClientRect().bottom}px`;
+    return open;
+  };
 
   const palette = el('section', { class: 'm-only m-palette', 'aria-label': 'Paleta rápida' });
   mountPaletteStrip(palette, editor);

@@ -6,12 +6,12 @@ import { button, canvasPoint, isMobile, openApp, press, tapCanvas, type Watch } 
 let watch: Watch;
 
 test.afterEach(() => {
-  expect(watch.problems, 'errores en la página').toEqual([]);
+  expect(watch?.problems ?? [], 'errores en la página').toEqual([]);
 });
 
 const zoomLabel = (page: Page) => page.locator('.zoom-label').textContent();
 
-test('celular en vertical: filas en orden, dentro de la pantalla y sin la barra superior', async ({ page }, info) => {
+test('celular en vertical: filas en orden y dentro de la pantalla', async ({ page }, info) => {
   test.skip(!isMobile(info), 'solo celular');
   watch = await openApp(page);
   const rows = ['.m-palette', '.m-frames', '.stage', '.m-quick', '.m-layers', '#toolbar'];
@@ -23,7 +23,6 @@ test('celular en vertical: filas en orden, dentro de la pantalla y sin la barra 
     await expect(page.locator(selector), selector).toBeInViewport({ ratio: 0.95 });
     bottom = box.y + box.height;
   }
-  await expect(page.locator('#topbar')).toBeHidden();
   await expect(page.locator('#timeline')).toBeHidden();
   await expect(page.locator('.m-frames')).toContainText('Fotograma 1 / 1');
   // Two rows of tools, the active one marked.
@@ -103,16 +102,26 @@ test('botones flotantes: arrastrar la lupa hace zoom, tocarla ajusta, arrastrar 
   await expect(button(page, 'Deshacer')).toBeDisabled();
 });
 
-test('menú y línea de tiempo se abren como hojas y se cierran', async ({ page }, info) => {
+test('Nuevo, Abrir y Guardar están en el panel, donde estaba la paleta; la línea de tiempo es una hoja', async ({
+  page,
+}, info) => {
   test.skip(!isMobile(info), 'solo celular');
   watch = await openApp(page);
+  // The palette is on top of the screen; the file actions moved into the panel, before its palette.
+  await expect(page.locator('.m-palette')).toBeInViewport();
+  const order = await page.evaluate(() => {
+    const panel = document.querySelector('#side-panel');
+    return [...(panel?.children ?? [])].map((c) => c.id);
+  });
+  expect(order.indexOf('topbar')).toBeGreaterThanOrEqual(0);
+  expect(order.indexOf('topbar')).toBe(order.indexOf('palette-panel') - 1);
   await button(page, 'Menú').click();
-  await expect(page.locator('#topbar')).toBeVisible();
-  await expect(page.locator('#topbar')).toBeInViewport({ ratio: 0.95 });
-  await page.locator('.drawer-backdrop').click({ position: { x: 20, y: 100 } });
-  await expect(page.locator('#topbar')).toBeHidden();
-  await press(page, 'Acercar');
-  await expect(page.locator('#topbar')).toBeHidden();
+  for (const name of ['Nuevo', 'Abrir', 'Guardar', 'Recientes']) {
+    await expect(page.locator('#topbar').getByRole('button', { name, exact: true })).toBeInViewport();
+  }
+  // An action closes the panel again.
+  await button(page, 'Acercar').click();
+  await expect(page.locator('.app')).not.toHaveClass(/panel-open/);
 
   await button(page, 'Línea de tiempo: duplicar').click();
   await expect(page.locator('#timeline')).toBeVisible();

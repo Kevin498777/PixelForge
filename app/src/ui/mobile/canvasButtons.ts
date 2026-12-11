@@ -26,8 +26,8 @@ export function mountCanvasButtons(
     ICONS['magnifier'] ?? '',
     () => undefined,
   );
-  pan.classList.add('m-float', 'm-float-left');
-  zoom.classList.add('m-float', 'm-float-right');
+  pan.classList.add('m-only', 'm-float', 'm-float-left');
+  zoom.classList.add('m-only', 'm-float', 'm-float-right');
 
   drag(pan, (dx, dy) => {
     const view = editor.viewport;

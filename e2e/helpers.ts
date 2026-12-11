@@ -21,7 +21,7 @@ export async function openApp(page: Page, { keepTutorial = false } = {}): Promis
     else void dialog.accept(typeof answer === 'string' ? answer : undefined);
   });
   await page.goto('./');
-  await expect(page.locator('canvas').first()).toBeVisible();
+  await expect(page.locator('#canvas').first()).toBeVisible();
   if (!keepTutorial) await skipTutorial(page);
   return watch;
 }
@@ -44,24 +44,39 @@ function nameRegex(name: string, exact = false): RegExp {
   return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${exact ? '( \\(|$)' : ''}`);
 }
 
+const panelOpen = (page: Page) => page.locator('.app').evaluate((app) => app.classList.contains('panel-open'));
+
 /**
- * Clicks a button by name. On the phone layout some buttons live in the "Menú"
- * sheet (the top bar) or in the timeline sheet: those are opened first.
+ * Clicks a button by name. On the phone layout some buttons live in the side
+ * panel (the file actions) or in the timeline sheet: those are opened first.
  */
 export async function press(page: Page, name: string, exact = false): Promise<void> {
-  if (!(await button(page, name, exact).isVisible())) {
-    const hidden = (selector: string) =>
-      page
-        .locator(selector)
-        .getByRole('button', { name: nameRegex(name, exact), includeHidden: true })
-        .count();
-    if ((await hidden('#topbar')) > 0) await button(page, 'Menú').click();
-    else if ((await hidden('#timeline')) > 0) await button(page, 'Línea de tiempo: duplicar').click();
+  const inside = (selector: string) =>
+    page
+      .locator(selector)
+      .getByRole('button', { name: nameRegex(name, exact), includeHidden: true })
+      .count();
+  const phonePortrait = await page.locator('.m-palette').isVisible();
+  const first = button(page, name, exact);
+  const inPanel = (await first.count()) > 0 && (await first.evaluate((b) => !!b.closest('#side-panel')));
+  if (phonePortrait && inPanel && !(await panelOpen(page))) {
+    // File actions live in the side panel there; "Menú" opens it.
+    await button(page, 'Menú').click();
+    await expect.poll(() => panelOpen(page)).toBe(true);
+  } else if (!(await first.isVisible()) && (await inside('#timeline')) > 0) {
+    await button(page, 'Línea de tiempo: duplicar').click();
   }
-  await button(page, name, exact).click();
+  // With the drawer open it covers the rows below: use its own copy of the button.
+  const inDrawer = page
+    .locator('#side-panel')
+    .getByRole('button', { name: nameRegex(name, exact) })
+    .first();
+  if (phonePortrait && (await panelOpen(page)) && (await inDrawer.count()) > 0) {
+    await inDrawer.click();
+    // Actions close the drawer: wait until it has slid away and no longer covers the canvas.
+    if (!(await panelOpen(page))) await expect(page.locator('#side-panel')).not.toBeInViewport();
+  } else await button(page, name, exact).click();
 }
-
-const panelOpen = (page: Page) => page.locator('.app').evaluate((app) => app.classList.contains('panel-open'));
 
 /** Opens the side panel drawer on phones (on desktop it is always visible). */
 export async function showPanel(page: Page, info: TestInfo): Promise<void> {
@@ -81,7 +96,7 @@ export async function hidePanel(page: Page, info: TestInfo): Promise<void> {
 
 /** Point on the canvas element as a fraction of its size. */
 export async function canvasPoint(page: Page, fx = 0.5, fy = 0.5): Promise<{ x: number; y: number }> {
-  const box = await page.locator('canvas').first().boundingBox();
+  const box = await page.locator('#canvas').first().boundingBox();
   if (!box) throw new Error('no hay lienzo');
   return { x: box.x + box.width * fx, y: box.y + box.height * fy };
 }

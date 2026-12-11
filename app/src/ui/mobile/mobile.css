@@ -207,7 +207,7 @@
     height: 44px;
   }
 
-  .m-quick-buttons .icon-button[aria-controls='topbar'] {
+  .m-quick-buttons .icon-button.m-menu {
     background: var(--lime);
   }
 
@@ -249,42 +249,25 @@
     opacity: 1;
   }
 
-  /* --- the top bar becomes the "Menú" sheet --------------------------------------- */
-  .topbar {
-    display: none;
-  }
-
-  .app.menu-open .topbar {
-    display: flex;
+  /* --- the top bar moves into the side panel (where the palette was) -------------- */
+  .panel .topbar {
     flex-wrap: wrap;
-    position: fixed;
-    left: 8px;
-    right: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    z-index: 21;
-    max-height: 70vh;
-    padding: 8px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow-y: auto;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 55%);
+    gap: 6px;
+    margin-bottom: 12px;
+    padding: 0 0 12px;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    overflow: visible;
   }
 
-  /* Inside the menu the panel has its own button ("Más") and the timeline its wrench. */
+  /* There the drawer has its own toggles ("Más" and the timeline wrench). */
   .topbar .mobile-only,
   .topbar .separator {
     display: none !important;
   }
 
-  .app.menu-open .drawer-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 19;
-    background: rgb(0 0 0 / 45%);
-  }
-
-  /* --- the timeline is a sheet over the bottom rows -------------------------------- */
+  /* --- the timeline is a sheet under the frames row -------------------------------- */
   .timeline,
   .app.timeline-closed .timeline {
     display: none;
@@ -295,12 +278,10 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 0;
     z-index: 15;
-    max-height: 50vh;
-    padding-bottom: env(safe-area-inset-bottom);
+    max-height: 45vh;
     overflow-y: auto;
-    border-top: 2px solid var(--lime);
-    box-shadow: 0 -8px 24px rgb(0 0 0 / 45%);
+    border-bottom: 2px solid var(--lime);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
   }
 }
