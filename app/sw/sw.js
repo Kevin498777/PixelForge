@@ -34,7 +34,9 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(CACHE);
       // Pages load the cached app shell; files come from the cache first.
       const cached =
-        request.mode === 'navigate' ? await cache.match('./') : await cache.match(request, { ignoreSearch: true });
+        request.mode === 'navigate'
+          ? await cache.match('./')
+          : await cache.match(request, { ignoreSearch: true, ignoreVary: true });
       if (cached) return cached;
       return fetch(request);
     })(),

@@ -1,0 +1,104 @@
+import { expect, type Page, type TestInfo } from '@playwright/test';
+
+/** Problems seen by the page: uncaught exceptions, console errors and unexpected dialogs. */
+export interface Watch {
+  problems: string[];
+  dialogs: string[];
+  /** Answers for the next confirm/prompt dialogs (true accepts, a string fills a prompt). */
+  answers: (boolean | string)[];
+}
+
+export async function openApp(page: Page, { keepTutorial = false } = {}): Promise<Watch> {
+  const watch: Watch = { problems: [], dialogs: [], answers: [] };
+  page.on('pageerror', (error) => watch.problems.push(`excepción: ${error.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') watch.problems.push(`console.error: ${msg.text()}`);
+  });
+  page.on('dialog', (dialog) => {
+    watch.dialogs.push(`${dialog.type()}: ${dialog.message()}`);
+    const answer = watch.answers.shift();
+    if (answer === false) void dialog.dismiss();
+    else void dialog.accept(typeof answer === 'string' ? answer : undefined);
+  });
+  await page.goto('./');
+  await expect(page.locator('canvas').first()).toBeVisible();
+  if (!keepTutorial) await skipTutorial(page);
+  return watch;
+}
+
+export async function skipTutorial(page: Page): Promise<void> {
+  const tutorial = page.getByRole('dialog', { name: 'Tutorial' });
+  await expect(tutorial).toBeVisible();
+  await tutorial.getByRole('button', { name: 'Saltar' }).click();
+  await expect(tutorial).toBeHidden();
+}
+
+export const isMobile = (info: TestInfo): boolean => info.project.name === 'celular';
+
+/** A button by the start of its accessible name (labels include the shortcut, e.g. "Lápiz (B)"). */
+export const button = (page: Page, name: string) =>
+  page.getByRole('button', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).first();
+
+/** Opens the side panel drawer on phones (on desktop it is always visible). */
+export async function showPanel(page: Page, info: TestInfo): Promise<void> {
+  if (!isMobile(info)) return;
+  const toggle = button(page, 'Panel: color');
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+}
+export async function hidePanel(page: Page, info: TestInfo): Promise<void> {
+  if (!isMobile(info)) return;
+  // With the drawer open, its backdrop covers the page: tapping it closes the drawer.
+  if ((await button(page, 'Panel: color').getAttribute('aria-expanded')) === 'true') {
+    // The drawer covers the right side; the uncovered strip on the left closes it.
+    await page.locator('.drawer-backdrop').click({ position: { x: 20, y: 300 } });
+    await expect(button(page, 'Panel: color')).toHaveAttribute('aria-expanded', 'false');
+  }
+}
+
+/** Point on the canvas element as a fraction of its size. */
+export async function canvasPoint(page: Page, fx = 0.5, fy = 0.5): Promise<{ x: number; y: number }> {
+  const box = await page.locator('canvas').first().boundingBox();
+  if (!box) throw new Error('no hay lienzo');
+  return { x: box.x + box.width * fx, y: box.y + box.height * fy };
+}
+
+/** One tap or click on the canvas: touch on phones, mouse on desktop. */
+export async function tapCanvas(page: Page, info: TestInfo, fx = 0.5, fy = 0.5): Promise<void> {
+  const p = await canvasPoint(page, fx, fy);
+  if (isMobile(info)) await page.touchscreen.tap(p.x, p.y);
+  else await page.mouse.click(p.x, p.y);
+}
+
+/** A drag across the canvas. */
+export async function dragCanvas(page: Page, from: [number, number], to: [number, number]): Promise<void> {
+  const a = await canvasPoint(page, ...from);
+  const b = await canvasPoint(page, ...to);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 10 });
+  await page.mouse.up();
+}
+
+/** Raw multi-finger touches through the DevTools protocol (Chromium/Edge). */
+export async function multiTouch(
+  page: Page,
+  fingers: { x: number; y: number }[],
+  move?: (i: number, t: number) => { x: number; y: number },
+): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const points = fingers.map((p, id) => ({ ...p, id, radiusX: 4, radiusY: 4, force: 1 }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points });
+  if (move) {
+    for (let step = 1; step <= 8; step++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: points.map((p, i) => ({ ...p, ...move(i, step / 8) })),
+      });
+    }
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+export const canUndo = (page: Page) => button(page, 'Deshacer').isEnabled();
+export const canRedo = (page: Page) => button(page, 'Rehacer').isEnabled();

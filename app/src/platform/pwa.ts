@@ -39,8 +39,16 @@ export function registerServiceWorker(
       })
       .catch((error: unknown) => console.warn('No se pudo registrar el service worker', error));
 
+    // The first install also changes the controller (clients.claim) but the page
+    // already runs this version: reloading then would interrupt the first drawing.
+    // Only a switch from an older version reloads.
+    let hadController = !!navigator.serviceWorker.controller;
     let reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
       if (reloading) return;
       reloading = true;
       location.reload();

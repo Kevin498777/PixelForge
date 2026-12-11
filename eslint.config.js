@@ -20,7 +20,7 @@ export default tseslint.config(
     languageOptions: { globals: globals['shared-node-browser'] },
   },
   {
-    files: ['core/src/node/**/*.ts', 'core/test/**/*.ts', '*.config.{js,ts}'],
+    files: ['core/src/node/**/*.ts', 'core/test/**/*.ts', 'e2e/**/*.ts', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
   {
@@ -54,7 +54,7 @@ export default tseslint.config(
   },
   // Tests index fixtures they just built; `!` is clearer there than guards.
   {
-    files: ['core/test/**/*.ts', 'app/test/**/*.ts'],
+    files: ['core/test/**/*.ts', 'app/test/**/*.ts', 'e2e/**/*.ts'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   prettier,

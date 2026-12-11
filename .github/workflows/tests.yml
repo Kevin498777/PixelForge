@@ -1,0 +1,46 @@
+# Unit tests, fuzzing, coverage and browser end-to-end tests (desktop and phone).
+name: Pruebas
+
+on:
+  push:
+    branches: [main, 'fase-*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Pruebas unitarias, fuzzing y cobertura
+        run: npm run test:coverage
+        env:
+          FUZZ_RUNS: 1000
+
+      - name: Navegador para Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Pruebas en navegador (escritorio y celular)
+        run: npm run test:e2e
+        env:
+          CI: '1'
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-resultados
+          path: test-results/
+          retention-days: 7

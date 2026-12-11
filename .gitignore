@@ -27,3 +27,7 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.log
+
+# Pruebas en navegador (Playwright)
+test-results/
+playwright-report/
