@@ -299,6 +299,22 @@ async function main() {
     assert(size[0] > 300 && size[1] > 300, `ventana muy chica: ${size}`);
   });
 
+  await check('la primera vez muestra el tutorial y se recorre con toques', async () => {
+    const tutorialOpen = () => js(`!!document.querySelector('dialog[aria-label="Tutorial"]')?.open`);
+    await waitFor('tutorial abierto', tutorialOpen);
+    for (let step = 0; step < 8 && (await tutorialOpen()); step++) {
+      const point = await js(`(() => {
+        const b = document.querySelector('dialog[aria-label="Tutorial"] button:last-child');
+        const r = b.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      })()`);
+      await touch([point]);
+      await sleep(300);
+    }
+    assert(!(await tutorialOpen()), 'el tutorial no se cerró con Siguiente y Empezar');
+    assert((await js(`localStorage.getItem('pixelforge.tutorialVisto')`)) === '1', 'no recuerda que ya se vio');
+  });
+
   await check('un toque con el lápiz pinta y se guarda en Documentos/PixelForge', async () => {
     await renameProject('e2e-lapiz');
     await click('Lápiz');
