@@ -3,10 +3,12 @@ import type { ChangeKind, Editor } from '../editor';
 import { GRID_MIN_ZOOM } from '../viewport';
 
 const BACKGROUND = '#1b1d23';
-const CHECKER_LIGHT = '#5a5d66';
-const CHECKER_DARK = '#44464e';
-/** Checkerboard square size in screen pixels, independent of zoom. */
-const CHECKER_SIZE = 8;
+/**
+ * Plain color behind transparent pixels. Not a checkerboard: its squares kept
+ * their screen size while the drawing zoomed, so up close each pixel looked
+ * split into 5x5 smaller ones. The tone stays apart from every PICO-8 color.
+ */
+const PAPER = '#696c70';
 const ONION_BEFORE_TINT = 'rgba(255, 60, 60, 0.55)';
 const ONION_AFTER_TINT = 'rgba(60, 120, 255, 0.55)';
 const SYMMETRY_COLOR = 'rgba(255, 170, 40, 0.85)';
@@ -95,7 +97,7 @@ export class CelSurface {
 }
 
 /**
- * Draws the editor on the main canvas: checkerboard, onion skin, visible
+ * Draws the editor on the main canvas: plain paper, onion skin, visible
  * layers with their opacity, previews and grid. Redraws at most once per
  * animation frame and uploads only the layers whose pixels changed.
  */
@@ -103,11 +105,10 @@ export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private layers = new Map<string, CelSurface>();
   private overlaySurface: CelSurface;
-  /** Layers composited at image size on a transparent canvas, so blend modes never mix with the checkerboard. */
+  /** Layers composited at image size on a transparent canvas, so blend modes never mix with the paper. */
   private stack: CelSurface;
   /** Tinted composites of neighbor frames, keyed "index:before|after". */
   private onionCache = new Map<string, CelSurface>();
-  private checker: CanvasPattern | null = null;
   /** Floating pixels uploaded once per image (they change only on move/flip/rotate). */
   private floatingCache: { image: FloatingImage; surface: CelSurface } | null = null;
   /** Outline segments per selection or floating image. */
@@ -248,22 +249,6 @@ export class Renderer {
     return surface;
   }
 
-  private checkerPattern(): CanvasPattern | null {
-    if (this.checker) return this.checker;
-    const tile = document.createElement('canvas');
-    tile.width = CHECKER_SIZE * 2;
-    tile.height = CHECKER_SIZE * 2;
-    const t = tile.getContext('2d');
-    if (!t) return null;
-    t.fillStyle = CHECKER_LIGHT;
-    t.fillRect(0, 0, tile.width, tile.height);
-    t.fillStyle = CHECKER_DARK;
-    t.fillRect(0, 0, CHECKER_SIZE, CHECKER_SIZE);
-    t.fillRect(CHECKER_SIZE, CHECKER_SIZE, CHECKER_SIZE, CHECKER_SIZE);
-    this.checker = this.ctx.createPattern(tile, 'repeat');
-    return this.checker;
-  }
-
   private render(): void {
     const { ctx, editor } = this;
     const dpr = window.devicePixelRatio || 1;
@@ -286,15 +271,8 @@ export class Renderer {
       ? { x: x - width, y: y - height, w: width * 3, h: height * 3 }
       : { x, y, w: width, h: height };
 
-    // Checkerboard anchored to the image so it does not slide while panning.
-    const pattern = this.checkerPattern();
-    if (pattern) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.fillStyle = pattern;
-      ctx.fillRect(area.x - x, area.y - y, area.w, area.h);
-      ctx.restore();
-    }
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(area.x, area.y, area.w, area.h);
 
     ctx.imageSmoothingEnabled = false;
     ctx.save();

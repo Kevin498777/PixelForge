@@ -392,7 +392,7 @@ async function main() {
         const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
         let image = 0;
         for (let i = 0; i < d.length; i += 28) {
-          if ((d[i] === 0x5a && d[i + 1] === 0x5d) || (d[i] === 0x44 && d[i + 1] === 0x46)) image++;
+          if (d[i] === 0x69 && d[i + 1] === 0x6c && d[i + 2] === 0x70) image++; // PAPER in renderer.ts
         }
         return image / (d.length / 28);
       })()`);

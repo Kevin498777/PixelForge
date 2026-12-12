@@ -235,6 +235,28 @@ test('pellizcar fuera o dentro del lienzo no agranda la página ni saca los pane
   expect(await scale()).toBe(1);
 });
 
+test('el fondo del lienzo es liso y no cambia al acercar o alejar', async ({ page }) => {
+  watch = await openApp(page);
+  await press(page, 'Rejilla');
+  // Every color found in a 60x60 area in the middle of the (empty) image.
+  const colors = () =>
+    page.locator('#canvas').evaluate((node) => {
+      const canvas = node as HTMLCanvasElement;
+      const x = Math.round(canvas.width / 2) - 30;
+      const y = Math.round(canvas.height / 2) - 30;
+      const data = canvas.getContext('2d')!.getImageData(x, y, 60, 60).data;
+      const found = new Set<string>();
+      for (let i = 0; i < data.length; i += 4) found.add([...data.slice(i, i + 3)].join());
+      return [...found];
+    });
+  const paper = ['105,108,112'];
+  await expect.poll(colors).toEqual(paper);
+  for (let i = 0; i < 4; i++) await press(page, 'Acercar');
+  await expect.poll(colors).toEqual(paper);
+  for (let i = 0; i < 6; i++) await press(page, 'Alejar');
+  await expect.poll(colors).toEqual(paper);
+});
+
 test('pellizcar y arrastrar con dos dedos nunca deja el lienzo fuera de la pantalla', async ({ page }, info) => {
   test.skip(!isMobile(info), 'gestos táctiles en celular');
   watch = await openApp(page);
