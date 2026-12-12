@@ -147,7 +147,7 @@ describe('lápiz y goma', () => {
     expect(painted(e)).toBe(1);
   });
 
-  it('la goma borra y el botón derecho usa el color secundario', () => {
+  it('la goma borra y el color secundario pinta con Ctrl', () => {
     const e = editor();
     e.setColor('secondary', RED);
     stroke(e, 'pencil', [[1, 1]], { slot: 'secondary' });

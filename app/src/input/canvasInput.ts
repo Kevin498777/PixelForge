@@ -73,9 +73,15 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     return { ...pixel, slot, shift: event.shiftKey, alt: event.altKey };
   };
 
+  /** The closed hand shows while the view is being dragged (styles.css). */
+  const setMode = (next: Mode): void => {
+    mode = next;
+    canvas.classList.toggle('panning', next.kind === 'panning');
+  };
+
   const startPinch = (): void => {
     if (mode.kind === 'drawing') mode.tool.cancel(editor);
-    mode = { kind: 'pinch', state: beginPinch([...pointers.values()], editor.viewport.zoom) };
+    setMode({ kind: 'pinch', state: beginPinch([...pointers.values()], editor.viewport.zoom) });
   };
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -98,17 +104,19 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     }
     if (mode.kind !== 'idle') return;
 
-    if (event.button === 1 || (event.button === 0 && options.isSpaceHeld())) {
+    // The right mouse button grabs the canvas; the side button of a pen keeps painting with the secondary color.
+    const grabs = event.button === 1 || (event.button === 2 && event.pointerType === 'mouse');
+    if (grabs || (event.button === 0 && options.isSpaceHeld())) {
       event.preventDefault();
-      mode = { kind: 'panning', pointerId: event.pointerId, lastX: p.x, lastY: p.y };
+      setMode({ kind: 'panning', pointerId: event.pointerId, lastX: p.x, lastY: p.y });
       return;
     }
     if (event.button !== 0 && event.button !== 2) return;
-    const slot: ColorSlot = event.button === 2 ? 'secondary' : 'primary';
+    const slot: ColorSlot = event.button === 2 || event.ctrlKey ? 'secondary' : 'primary';
     options.beforeDraw();
     readPressure(event);
     const tool = getTool(editor.tool);
-    mode = { kind: 'drawing', pointerId: event.pointerId, tool, slot };
+    setMode({ kind: 'drawing', pointerId: event.pointerId, tool, slot });
     tool.begin(editor, toolPointer(event, slot));
   });
 
@@ -145,14 +153,14 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     if (mode.kind === 'drawing' && mode.pointerId === event.pointerId) {
       if (cancelled) mode.tool.cancel(editor);
       else mode.tool.end(editor, toolPointer(event, mode.slot));
-      mode = { kind: 'idle' };
+      setMode({ kind: 'idle' });
     } else if (mode.kind === 'panning' && mode.pointerId === event.pointerId) {
-      mode = { kind: 'idle' };
+      setMode({ kind: 'idle' });
     } else if (mode.kind === 'pinch') {
       // A finger lifted: the others continue from where they are now. Before, the
       // remaining finger was measured against the old two-finger distance, so the
       // image shrank to the minimum zoom and flew off screen.
-      if (pointers.size === 0) mode = { kind: 'idle' };
+      if (pointers.size === 0) setMode({ kind: 'idle' });
       else startPinch();
     }
     if (touch && touchCount() === 0) {
@@ -182,8 +190,8 @@ export function attachCanvasInput(canvas: HTMLCanvasElement, editor: Editor, opt
     { passive: false },
   );
 
-  // Right click paints with the secondary color, and a long press must not open the
-  // browser menu or start a text selection on the canvas.
+  // Right click moves the view, and a long press must not open the browser menu
+  // or start a text selection on the canvas.
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   canvas.addEventListener('selectstart', (event) => event.preventDefault());
   // Safari's own pinch gestures (gesturestart is not in the standard DOM types).

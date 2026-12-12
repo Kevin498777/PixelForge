@@ -14,7 +14,7 @@ import type { ColorSlot, Editor, ToolId } from '../editor';
 export interface ToolPointer {
   x: number;
   y: number;
-  /** Left button (or touch/pen) paints with the primary color, right button with the secondary. */
+  /** Left button (or touch/pen) paints with the primary color, Ctrl + left button with the secondary. */
   slot: ColorSlot;
   /** Selection tools: Shift adds to the selection, Alt subtracts. */
   shift: boolean;

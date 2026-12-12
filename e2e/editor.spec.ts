@@ -60,6 +60,41 @@ test('abre sin errores y el tutorial aparece solo la primera vez', async ({ page
   await expect(tutorial).toBeHidden();
 });
 
+test('el clic derecho mantenido agarra y mueve el lienzo sin pintar', async ({ page }, info) => {
+  test.skip(isMobile(info), 'solo con ratón');
+  watch = await openApp(page);
+  const canvas = page.locator('#canvas').first();
+  const cursor = (): Promise<string> => canvas.evaluate((c) => getComputedStyle(c).cursor);
+  const status = page.locator('.status').first();
+  const start = await canvasPoint(page, 0.45, 0.45);
+  // With the eraser and the pencil: neither may touch the pixels.
+  for (const tool of ['Lápiz', 'Borrador']) {
+    await button(page, tool).click();
+    await page.mouse.move(start.x, start.y);
+    const grabbed = await status.textContent();
+    expect(await cursor()).toBe('crosshair');
+    await page.mouse.down({ button: 'right' });
+    expect(await cursor()).toBe('grabbing');
+    await page.mouse.move(start.x + 90, start.y + 60, { steps: 6 });
+    // The status bar is updated before each move scrolls the view: one more event settles it.
+    await page.mouse.move(start.x + 91, start.y + 60);
+    // The pixel that was grabbed is still under the pointer: the canvas moved with it.
+    await expect(status).toHaveText(grabbed ?? '');
+    await page.mouse.up({ button: 'right' });
+    expect(await cursor()).toBe('crosshair');
+    await page.mouse.move(start.x, start.y);
+    await expect(status).not.toHaveText(grabbed ?? '');
+    await page.mouse.click(start.x, start.y, { button: 'right' });
+    expect(await canUndo(page)).toBe(false);
+  }
+  // The secondary color is now Ctrl + click. The image moved twice, so click where it is now.
+  await button(page, 'Lápiz').click();
+  await page.keyboard.down('Control');
+  await page.mouse.click(start.x + 182, start.y + 120);
+  await page.keyboard.up('Control');
+  expect(await canUndo(page)).toBe(true);
+});
+
 test('dibujar, deshacer y rehacer', async ({ page }, info) => {
   watch = await openApp(page);
   await button(page, 'Lápiz').click();

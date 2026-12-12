@@ -53,10 +53,10 @@ En la PC, Guardar en Chrome o Edge escribe directo en una carpeta: la skill trab
 | Aclarar y oscurecer (sobre la paleta) | S |
 | Texto (fuente pixel con acentos y ñ) | T |
 
-- Clic izquierdo pinta con el color primario y clic derecho con el secundario. `X` los intercambia.
+- Clic izquierdo pinta con el color primario y `Ctrl`+clic con el secundario. `X` los intercambia.
 - Tamaño del pincel: `[` y `]`, o el control de opciones (1 a 8 px).
 - Zoom: rueda del mouse, pellizco, botones o `+` y `-`. `0` ajusta a la pantalla.
-- Desplazar: espacio + arrastrar, botón central o dos dedos.
+- Mover el lienzo: clic derecho mantenido + arrastrar (sale una mano), espacio + arrastrar, botón central o dos dedos.
 - Deshacer `Ctrl+Z`, rehacer `Ctrl+Y` o `Ctrl+Shift+Z`. Nuevo `Ctrl+N`, abrir `Ctrl+O`, guardar `Ctrl+S`.
 - Capas (panel derecho): nueva, duplicar, borrar, subir y bajar, arrastrar por el asa para reordenar, ojo (visible), candado (bloqueada), opacidad, modo de fusión (normal, multiplicar, pantalla, superponer, aclarar, oscurecer, suma, diferencia), doble clic en el nombre para renombrar. Solo se pinta en la capa activa, y no si está oculta o bloqueada.
 - Línea de tiempo (abajo): una fila por capa y una columna por frame. Clic en una celda elige capa y frame; `Mayús`+clic elige un rango de frames. Botones para nuevo, duplicar, borrar y mover frames, duración por frame (ms) y FPS global.
@@ -65,7 +65,7 @@ En la PC, Guardar en Chrome o Edge escribe directo en una carpeta: la skill trab
 - Todo (capas, frames, tags, propiedades) se puede deshacer.
 - Opciones de pintura (panel derecho, según la herramienta): simetría izquierda-derecha, arriba-abajo o ambas con ejes movibles; trama de tablero o Bayer 2x2/4x4 con densidad; pixel perfect para el lápiz de 1 px; bloquear alfa y pintar solo sobre píxeles existentes. Si hay una selección, solo se pinta dentro de ella.
 - Selección: arrastra para seleccionar, `Mayús` suma y `Alt` resta. Arrastra dentro de la selección para mover los píxeles; quedan flotando hasta soltarlos con `Esc` o al hacer otra cosa. Copiar `Ctrl+C`, cortar `Ctrl+X`, pegar `Ctrl+V` (también en otro frame o capa), borrar `Supr`, seleccionar todo `Ctrl+A`, quitar la selección `Ctrl+D` o `Esc`. Botones para voltear horizontal y vertical, rotar 90° y transformar (rotar en cualquier ángulo y escalar, con vista previa y algoritmo RotSprite o vecino más cercano); sin selección afectan a toda la capa. En el lazo poligonal se hace clic en cada esquina y otra vez en la primera para cerrar.
-- Degradado: arrastra del color primario al secundario (clic derecho, al revés). Con trama mezcla los dos colores sin crear otros. Aclarar y oscurecer: clic izquierdo aclara y derecho oscurece, pasando cada píxel al color vecino de su rampa en la paleta.
+- Degradado: arrastra del color primario al secundario (con `Ctrl`, al revés). Con trama mezcla los dos colores sin crear otros. Aclarar y oscurecer: arrastrar aclara y `Ctrl`+arrastrar oscurece, pasando cada píxel al color vecino de su rampa en la paleta.
 - Texto: clic donde empieza, escribe y elige el tamaño (x1 a x4). Queda flotando en el color primario para moverlo; `Esc` lo suelta. La fuente es propia del proyecto (ver `docs/FUENTE.md`).
 - Pinceles personalizados: selecciona una forma dibujada (hasta 64x64) y pulsa "Crear pincel con la selección". Se guarda en el navegador y se elige en "Pincel" para el lápiz, el borrador y la línea; pinta con el color actual.
 - Vista (panel derecho): modo mosaico, que muestra el lienzo 3x3 y deja pintar a través de los bordes para texturas continuas; e imagen de referencia, debajo o encima del dibujo con opacidad. La referencia no se guarda ni se exporta.

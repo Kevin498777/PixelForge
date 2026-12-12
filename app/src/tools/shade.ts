@@ -4,7 +4,7 @@ import { recorderTarget, type Tool, type ToolPointer } from './tool';
 
 /**
  * Lighten/darken brush: moves each pixel it touches one step along its ramp
- * in the palette (left button lightens, right button darkens). Each pixel
+ * in the palette (left button lightens, Ctrl + left button darkens). Each pixel
  * changes at most once per stroke, so going back and forth does not keep
  * stepping. Colors outside the palette are left alone.
  */
