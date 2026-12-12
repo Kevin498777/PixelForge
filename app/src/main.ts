@@ -36,6 +36,7 @@ import { askRecovery, createRecentDialog } from './ui/recentDialog';
 import { createHelpDialog } from './ui/helpDialog';
 import { mountViewPanel } from './ui/viewPanel';
 import { fitViewport, stepZoom, zoomAt } from './viewport';
+import { mountMobileLayout } from './ui/mobile/mobileLayout';
 
 function query<T extends HTMLElement>(selector: string): T {
   const node = document.querySelector<T>(selector);
@@ -180,7 +181,7 @@ const transformDialog = createTransformDialog(editor);
 const videoDialog = createVideoDialog(editor);
 const exportDialog = createExportDialog(editor, videoDialog.open);
 const importDialog = createImportDialog(editor, (project) => showProject(project, null), confirmDiscard);
-mountTopBar(query('#topbar'), editor, {
+const topBar = mountTopBar(query('#topbar'), editor, {
   newProject: () => void actions.newProject(),
   open: () => void actions.open(),
   save: () => void actions.save(),
@@ -204,6 +205,15 @@ const textDialog = createTextDialog(editor);
 editor.requestText = textDialog.open;
 const preview = mountPreviewWindow(query('.stage'), editor);
 mountTimeline(query('#timeline'), editor, player, preview.toggle);
+mountMobileLayout(query('.app'), {
+  editor,
+  player,
+  canvas,
+  fit,
+  setPanel: topBar.setPanel,
+  togglePreview: preview.toggle,
+  openImage: imageDialog.open,
+});
 
 const isSpaceHeld = attachShortcuts(editor, {
   newProject: () => void actions.newProject(),

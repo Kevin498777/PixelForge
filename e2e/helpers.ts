@@ -21,7 +21,7 @@ export async function openApp(page: Page, { keepTutorial = false } = {}): Promis
     else void dialog.accept(typeof answer === 'string' ? answer : undefined);
   });
   await page.goto('./');
-  await expect(page.locator('canvas').first()).toBeVisible();
+  await expect(page.locator('#canvas').first()).toBeVisible();
   if (!keepTutorial) await skipTutorial(page);
   return watch;
 }
@@ -36,28 +36,67 @@ export async function skipTutorial(page: Page): Promise<void> {
 export const isMobile = (info: TestInfo): boolean => info.project.name === 'celular';
 
 /** A button by the start of its accessible name (labels include the shortcut, e.g. "Lápiz (B)"). */
-export const button = (page: Page, name: string) =>
-  page.getByRole('button', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).first();
+export const button = (page: Page, name: string, exact = false) =>
+  page.getByRole('button', { name: nameRegex(name, exact) }).first();
+
+/** "Nuevo" needs exact = true, or "Nuevo frame" would match too. */
+function nameRegex(name: string, exact = false): RegExp {
+  return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${exact ? '( \\(|$)' : ''}`);
+}
+
+const panelOpen = (page: Page) => page.locator('.app').evaluate((app) => app.classList.contains('panel-open'));
+
+/**
+ * Clicks a button by name. On the phone layout some buttons live in the side
+ * panel (the file actions) or in the timeline sheet: those are opened first.
+ */
+export async function press(page: Page, name: string, exact = false): Promise<void> {
+  const inside = (selector: string) =>
+    page
+      .locator(selector)
+      .getByRole('button', { name: nameRegex(name, exact), includeHidden: true })
+      .count();
+  const phonePortrait = await page.locator('.m-palette').isVisible();
+  const first = button(page, name, exact);
+  const inPanel = (await first.count()) > 0 && (await first.evaluate((b) => !!b.closest('#side-panel')));
+  if (phonePortrait && inPanel && !(await panelOpen(page))) {
+    // File actions live in the side panel there; "Menú" opens it.
+    await button(page, 'Menú').click();
+    await expect.poll(() => panelOpen(page)).toBe(true);
+  } else if (!(await first.isVisible()) && (await inside('#timeline')) > 0) {
+    await button(page, 'Línea de tiempo: duplicar').click();
+  }
+  // With the drawer open it covers the rows below: use its own copy of the button.
+  const inDrawer = page
+    .locator('#side-panel')
+    .getByRole('button', { name: nameRegex(name, exact) })
+    .first();
+  if (phonePortrait && (await panelOpen(page)) && (await inDrawer.count()) > 0) {
+    await inDrawer.click();
+    // Actions close the drawer: wait until it has slid away and no longer covers the canvas.
+    if (!(await panelOpen(page))) await expect(page.locator('#side-panel')).not.toBeInViewport();
+  } else await button(page, name, exact).click();
+}
 
 /** Opens the side panel drawer on phones (on desktop it is always visible). */
 export async function showPanel(page: Page, info: TestInfo): Promise<void> {
   if (!isMobile(info)) return;
-  const toggle = button(page, 'Panel: color');
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  if (!(await panelOpen(page))) await button(page, 'Más: color').click();
+  await expect.poll(() => panelOpen(page)).toBe(true);
 }
 export async function hidePanel(page: Page, info: TestInfo): Promise<void> {
   if (!isMobile(info)) return;
   // With the drawer open, its backdrop covers the page: tapping it closes the drawer.
-  if ((await button(page, 'Panel: color').getAttribute('aria-expanded')) === 'true') {
+  if (await panelOpen(page)) {
     // The drawer covers the right side; the uncovered strip on the left closes it.
     await page.locator('.drawer-backdrop').click({ position: { x: 20, y: 300 } });
-    await expect(button(page, 'Panel: color')).toHaveAttribute('aria-expanded', 'false');
+    await expect.poll(() => panelOpen(page)).toBe(false);
   }
 }
 
 /** Point on the canvas element as a fraction of its size. */
 export async function canvasPoint(page: Page, fx = 0.5, fy = 0.5): Promise<{ x: number; y: number }> {
-  const box = await page.locator('canvas').first().boundingBox();
+  const box = await page.locator('#canvas').first().boundingBox();
   if (!box) throw new Error('no hay lienzo');
   return { x: box.x + box.width * fx, y: box.y + box.height * fy };
 }
@@ -102,3 +141,18 @@ export async function multiTouch(
 
 export const canUndo = (page: Page) => button(page, 'Deshacer').isEnabled();
 export const canRedo = (page: Page) => button(page, 'Rehacer').isEnabled();
+
+/** Share of the canvas showing the image (the plain color behind transparent pixels), from 0 to 1. */
+export async function imageCoverage(page: Page): Promise<number> {
+  return page.locator('#canvas').evaluate((node) => {
+    const canvas = node as HTMLCanvasElement;
+    const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
+    if (!data) return 0;
+    let image = 0;
+    for (let i = 0; i < data.length; i += 4 * 7) {
+      // PAPER in renderer.ts is #696c70.
+      if (data[i] === 0x69 && data[i + 1] === 0x6c && data[i + 2] === 0x70) image++;
+    }
+    return image / (data.length / (4 * 7));
+  });
+}

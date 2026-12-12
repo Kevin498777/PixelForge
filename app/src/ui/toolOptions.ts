@@ -30,9 +30,9 @@ const USES_SYMMETRY: ToolId[] = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 
 const USES_SELECTION: ToolId[] = ['select', 'lasso', 'wand', 'move'];
 const HINTS: Partial<Record<ToolId, string>> = {
   gradient:
-    'Arrastra desde donde empieza el color primario hasta donde termina el secundario (clic derecho: al revés). Con trama, mezcla los dos colores sin crear otros.',
+    'Arrastra desde donde empieza el color primario hasta donde termina el secundario (con Ctrl: al revés). Con trama, mezcla los dos colores sin crear otros.',
   shade:
-    'Clic izquierdo aclara, clic derecho oscurece: cada píxel pasa al color vecino de su rampa en la paleta. Los colores fuera de la paleta no cambian.',
+    'Arrastrar aclara, Ctrl + arrastrar oscurece: cada píxel pasa al color vecino de su rampa en la paleta. Los colores fuera de la paleta no cambian.',
   lasso: 'Polígono: clic en cada esquina y clic otra vez en la primera para cerrar. Esc cancela.',
 };
 

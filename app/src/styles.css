@@ -88,6 +88,11 @@ body {
   cursor: crosshair;
 }
 
+/* Right button, wheel button or space held: a hand grabs the canvas. */
+#canvas.panning {
+  cursor: grabbing;
+}
+
 .status {
   position: absolute;
   left: 8px;

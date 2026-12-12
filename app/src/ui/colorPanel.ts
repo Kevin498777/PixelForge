@@ -18,7 +18,7 @@ export function mountColorPanel(container: HTMLElement, editor: Editor): void {
     return button;
   };
   const primary = slotButton('primary', 'Color primario (clic izquierdo)');
-  const secondary = slotButton('secondary', 'Color secundario (clic derecho)');
+  const secondary = slotButton('secondary', 'Color secundario (Ctrl + clic)');
   const swap = iconButton('Intercambiar colores', 'X', ICONS['swap'] ?? '', () => editor.swapColors());
 
   const picker = el('input', { type: 'color', 'aria-label': 'Elegir color' });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, MAX_ZOOM, screenToPixel, stepZoom, zoomAt } from '../src/viewport';
+import { fitViewport, keepImageVisible, MAX_ZOOM, screenToPixel, stepZoom, zoomAt } from '../src/viewport';
 
 describe('viewport', () => {
   it('convierte puntos de pantalla a píxeles de la imagen', () => {
@@ -34,5 +34,15 @@ describe('viewport', () => {
   it('fitViewport centra la imagen con el mayor zoom que cabe', () => {
     expect(fitViewport(32, 32, 800, 600)).toEqual({ zoom: 16, x: 144, y: 44 });
     expect(fitViewport(512, 512, 300, 300).zoom).toBe(0.5);
+  });
+
+  it('keepImageVisible deja siempre una parte de la imagen en pantalla', () => {
+    // 32x32 at 2x = 64 px on a 400x600 area.
+    expect(keepImageVisible({ zoom: 2, x: -5000, y: 9000 }, 32, 32, 400, 600)).toEqual({ zoom: 2, x: -16, y: 552 });
+    expect(keepImageVisible({ zoom: 2, x: 5000, y: -9000 }, 32, 32, 400, 600)).toEqual({ zoom: 2, x: 352, y: -16 });
+    // Inside the area nothing moves.
+    expect(keepImageVisible({ zoom: 8, x: 10, y: 20 }, 32, 32, 400, 600)).toEqual({ zoom: 8, x: 10, y: 20 });
+    // A tiny image (smaller than the margin) stays fully inside.
+    expect(keepImageVisible({ zoom: 0.25, x: -100, y: -100 }, 16, 16, 400, 600)).toEqual({ zoom: 0.25, x: 0, y: 0 });
   });
 });

@@ -33,7 +33,7 @@ function paintGradient(
 /**
  * Gradient: drag from where the first color goes to where the second one
  * ends (linear), or from the center outwards (radial). Left button goes
- * primary to secondary, right button the other way round.
+ * primary to secondary, with Ctrl the other way round.
  */
 export function createGradientTool(): Tool {
   let start: { x: number; y: number } | null = null;

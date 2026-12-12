@@ -1,0 +1,355 @@
+/*
+ * Phone layout in portrait (built by mobileLayout.ts). Desktop and landscape keep
+ * the layout in styles.css; there these elements are hidden.
+ */
+.m-only {
+  display: none;
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  :root {
+    --lime: #b6ef3a;
+    --m-bar: #15161a;
+    --m-key: #f3f3f1;
+    --m-key-text: #1d1f24;
+  }
+
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'palette'
+      'frames'
+      'stage'
+      'quick'
+      'layers'
+      'tools';
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--m-bar);
+  }
+
+  /* --- top: palette and frames ------------------------------------------------ */
+  .m-palette {
+    grid-area: palette;
+    display: grid;
+    grid-template-rows: repeat(2, 26px);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(26px, 1fr);
+    gap: 2px;
+    padding: 4px 6px 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /*
+   * Smaller than the 44 px rule on purpose: Anne asked for a compact layout that
+   * leaves the canvas more room (see Decisiones in CLAUDE.md).
+   */
+  .m-swatch {
+    min-width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 3px;
+    padding: 0;
+  }
+
+  .m-swatch[aria-pressed='true'] {
+    outline: 3px solid var(--lime);
+    outline-offset: -3px;
+  }
+
+  .m-frames,
+  .m-layers {
+    display: block;
+    padding: 3px 6px;
+  }
+
+  .m-frames {
+    grid-area: frames;
+  }
+
+  .m-layers {
+    grid-area: layers;
+    padding-bottom: 4px;
+  }
+
+  .m-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .m-thumbs {
+    flex: 1;
+    display: flex;
+    gap: 5px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .m-thumb,
+  .m-current-color,
+  .m-square {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border: 2px solid #2b2d33;
+    border-radius: 4px;
+    background: #2b2d33;
+  }
+
+  .m-thumb canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  .m-thumb.active,
+  .m-current-color {
+    border: 2px solid var(--lime);
+  }
+
+  .m-thumb.hidden-layer canvas {
+    opacity: 0.35;
+  }
+
+  .m-square {
+    background: var(--m-key);
+    color: var(--m-key-text);
+  }
+
+  .icon-button.m-round,
+  .m-quick-buttons .icon-button {
+    border-radius: 50%;
+    background: var(--m-key);
+    color: var(--m-key-text);
+  }
+
+  .icon-button.m-round {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .m-row .icon-button svg,
+  .m-quick-buttons .icon-button svg,
+  .toolbar .icon-button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .m-strip-label {
+    margin-top: 1px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- canvas -------------------------------------------------------------------- */
+  .stage {
+    --stage-bg: #55575d;
+    background: var(--stage-bg);
+  }
+
+  #canvas {
+    --stage-bg: #55575d;
+  }
+
+  .icon-button.m-float {
+    display: inline-flex;
+    position: absolute;
+    bottom: 12px;
+    z-index: 2;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--m-key);
+    color: var(--m-key-text);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 45%);
+    /* The buttons are dragged: no scrolling or zooming of the page from them. */
+    touch-action: none;
+  }
+
+  .m-float-left {
+    left: 12px;
+  }
+
+  .m-float-right {
+    right: 12px;
+  }
+
+  .status {
+    bottom: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #e6e8ee;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  /* --- small round buttons and the layer name ---------------------------------- */
+  .m-quick {
+    grid-area: quick;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 6px 0;
+  }
+
+  .m-quick .m-layer-label {
+    margin: 0;
+    padding: 1px 10px;
+    border-radius: 8px 8px 0 0;
+    background: #2b2d33;
+    color: var(--text);
+  }
+
+  .m-quick-buttons {
+    display: flex;
+    gap: 5px;
+  }
+
+  .m-quick-buttons .icon-button {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .m-quick-buttons .icon-button.m-menu {
+    background: var(--lime);
+  }
+
+  /* --- tools: two rows of white keys that scroll sideways ----------------------- */
+  .toolbar {
+    grid-area: tools;
+    display: grid;
+    grid-template-rows: repeat(2, 36px);
+    grid-auto-flow: column;
+    grid-auto-columns: 36px;
+    gap: 4px;
+    padding: 0 6px 6px;
+    border: 0;
+    background: var(--m-bar);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toolbar .icon-button {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--m-key);
+    color: var(--m-key-text);
+  }
+
+  .toolbar .icon-button.m-only {
+    display: inline-flex;
+  }
+
+  .toolbar .icon-button.active {
+    background: var(--lime);
+    color: var(--m-key-text);
+  }
+
+  .toolbar .icon-button:disabled {
+    background: #8b8d92;
+    opacity: 1;
+  }
+
+  /* --- the top bar moves into the side panel (where the palette was) -------------- */
+  .panel .topbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    padding: 0 0 12px;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    overflow: visible;
+  }
+
+  /* There the drawer has its own toggles ("Más" and the timeline wrench). */
+  .topbar .mobile-only,
+  .topbar .separator {
+    display: none !important;
+  }
+
+  /* --- the timeline is a sheet under the frames row -------------------------------- */
+  .timeline,
+  .app.timeline-closed .timeline {
+    display: none;
+  }
+
+  .app.timeline-sheet-open .timeline {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 15;
+    max-height: 45vh;
+    overflow-y: auto;
+    border-bottom: 2px solid var(--lime);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  }
+
+  /* --- small tabs that hide the top rows or the bottom rows ----------------------- */
+  .icon-button.m-fold {
+    display: inline-flex;
+    position: absolute;
+    left: 50%;
+    z-index: 3;
+    width: 52px;
+    min-width: 52px;
+    height: 18px;
+    min-height: 18px;
+    transform: translateX(-50%);
+    background: var(--m-bar);
+    color: var(--muted);
+  }
+
+  /* A bigger invisible touch area than the drawn tab, so it is easy to hit. */
+  .icon-button.m-fold::before {
+    content: '';
+    position: absolute;
+    inset: -12px -8px;
+  }
+
+  .icon-button.m-fold svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .m-fold-top {
+    top: 0;
+    border-radius: 0 0 8px 8px;
+  }
+
+  .m-fold-bottom {
+    bottom: 0;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .app.hide-top .m-palette,
+  .app.hide-top .m-frames,
+  .app.hide-bottom .m-quick,
+  .app.hide-bottom .m-layers,
+  .app.hide-bottom .toolbar {
+    display: none;
+  }
+
+  /* With the bottom rows hidden the floating buttons stay above the tab. */
+  .app.hide-bottom .icon-button.m-float {
+    bottom: 26px;
+  }
+}
